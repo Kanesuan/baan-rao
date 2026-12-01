@@ -2,7 +2,7 @@ import type { Priority } from './format';
 
 export interface House { id: string; name: string; owner_id: string; require_approval: boolean; sms_rules: Record<string, boolean>; created_at: string }
 export interface Member { house_id: string; user_id: string; role: 'owner' | 'member'; status: 'active' | 'pending'; display_name: string; sms_enabled: boolean; created_at: string }
-export interface Expense { id: string; house_id: string; title: string; note: string | null; kind: 'general' | 'recurring'; category: string; amount: number; due_date: string; recur_day: number | null; priority: Priority; paid_by: string; created_by: string; created_at: string }
+export interface Expense { id: string; house_id: string; scope: 'house' | 'personal'; series_id: string; months: number | null; round_no: number | null; store: string | null; title: string; note: string | null; kind: 'general' | 'recurring' | 'installment'; category: string; amount: number; due_date: string; recur_day: number | null; priority: Priority; paid_by: string; created_by: string; created_at: string }
 export interface Share { id: string; expense_id: string; house_id: string; user_id: string; amount: number; status: 'unpaid' | 'waiting' | 'paid'; slip_note: string | null; notified_at: string | null; confirmed_at: string | null }
 export interface Installment { id: string; house_id: string; title: string; store: string | null; total: number; monthly: number; months: number; paid_months: number; pay_day: number; priority: Priority; created_at: string }
 export interface InstallmentShare { installment_id: string; house_id: string; user_id: string; amount: number }

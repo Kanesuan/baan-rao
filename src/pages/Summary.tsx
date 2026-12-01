@@ -8,7 +8,7 @@ const COLORS = ['#1E4C9A', '#2F6FDE', '#82A9EB', '#E07A1F', '#D9487A', '#14998B'
 
 export function SummaryPage() {
   const { active, nameOf } = useHouse();
-  const [expenses] = useRows<Expense>('hm_expenses');
+  const [expenses] = useRows<Expense>('hm_expenses', { filter: (q) => q.eq('scope', 'house') });
   const [shares] = useRows<Share>('hm_expense_shares');
   const [range, setRange] = useState(1);
   const today = todayISO();

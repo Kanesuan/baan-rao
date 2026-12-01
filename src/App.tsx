@@ -11,7 +11,6 @@ import { Dashboard } from './pages/Dashboard';
 import { CalendarPage } from './pages/Calendar';
 import { ExpensesPage } from './pages/Expenses';
 import { SummaryPage } from './pages/Summary';
-import { InstallmentsPage } from './pages/Installments';
 import { ItemsPage } from './pages/Items';
 import { PetsPage } from './pages/Pets';
 import { AssetsPage } from './pages/Assets';
@@ -43,7 +42,7 @@ export function App() {
             <Route path="calendar" element={<CalendarPage />} />
             <Route path="expenses" element={<ExpensesPage />} />
             <Route path="summary" element={<SummaryPage />} />
-            <Route path="installments" element={<InstallmentsPage />} />
+            <Route path="installments" element={<Navigate to="/expenses?tab=installment" replace />} />
             <Route path="cashflow" element={<CashflowPage />} />
             <Route path="maint" element={<ItemsPage key="maint" module="maint" />} />
             <Route path="clean" element={<ItemsPage key="clean" module="clean" />} />

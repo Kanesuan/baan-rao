@@ -8,7 +8,7 @@ import { Avatar, Empty, Icon, Page, PriBadge } from '../components/ui';
 
 export function Dashboard() {
   const { house, me, userId, nameOf } = useHouse();
-  const [expenses] = useRows<Expense>('hm_expenses');
+  const [expenses] = useRows<Expense>('hm_expenses', { filter: (q) => q.eq('scope', 'house') });
   const [shares] = useRows<Share>('hm_expense_shares');
   const [items] = useRows<Item>('hm_items', { order: 'next_due' });
   const [events, setEvents] = useState<CalEvent[]>([]);

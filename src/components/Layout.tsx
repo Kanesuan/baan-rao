@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 
 export const NAV: ([string, string, string] | [string])[] = [
   ['/', 'home', 'ภาพรวม'], ['/calendar', 'calendar', 'ปฏิทิน'],
-  ['การเงิน'], ['/expenses', 'wallet', 'ค่าใช้จ่าย'], ['/installments', 'clock', 'ผ่อนชำระ'], ['/summary', 'chart', 'สรุปรายจ่าย'], ['/cashflow', 'trend', 'Cash flow ของฉัน'],
+  ['การเงิน'], ['/expenses', 'wallet', 'ค่าใช้จ่าย & ผ่อน'], ['/summary', 'chart', 'สรุปรายจ่าย'], ['/cashflow', 'trend', 'Cash flow ของฉัน'],
   ['ดูแลบ้าน'], ['/maint', 'wrench', 'บำรุงรักษา'], ['/clean', 'sparkles', 'ทำความสะอาด'], ['/plans', 'flag', 'แผนอนาคต'], ['/pets', 'paw', 'สัตว์เลี้ยง'], ['/assets', 'box', 'ทรัพย์สิน'],
   ['ตั้งค่า'], ['/members', 'users', 'สมาชิก & SMS'],
 ];
