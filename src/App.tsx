@@ -1,0 +1,61 @@
+import { useEffect, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { HashRouter, Route, Routes, Navigate } from 'react-router-dom';
+import { supabase } from './lib/supabase';
+import type { House } from './lib/types';
+import { HouseProvider } from './lib/house';
+import { AuthPage } from './pages/Auth';
+import { HouseSelect } from './pages/HouseSelect';
+import { Layout, MorePage } from './components/Layout';
+import { Dashboard } from './pages/Dashboard';
+import { CalendarPage } from './pages/Calendar';
+import { ExpensesPage } from './pages/Expenses';
+import { SummaryPage } from './pages/Summary';
+import { InstallmentsPage } from './pages/Installments';
+import { ItemsPage } from './pages/Items';
+import { PetsPage } from './pages/Pets';
+import { AssetsPage } from './pages/Assets';
+import { CashflowPage } from './pages/Cashflow';
+import { MembersPage } from './pages/Members';
+
+export function App() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [house, setHouse] = useState<House | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => { setSession(s); if (!s) setHouse(null); });
+    return () => data.subscription.unsubscribe();
+  }, []);
+  // Clean the ?code= left in the URL after a magic-link / OAuth sign-in
+  useEffect(() => { if (session && window.location.search.includes('code=')) window.history.replaceState(null, '', window.location.pathname + window.location.hash); }, [session]);
+
+  if (session === undefined) return <div style={{ padding: 40 }} className="m">กำลังโหลด…</div>;
+  if (!session) return <AuthPage />;
+  if (!house) return <HouseSelect session={session} onPick={(h) => { localStorage.setItem('hm_house', h.id); setHouse(h); }} />;
+
+  return (
+    <HouseProvider key={house.id} session={session} house={house} onSwitch={() => { localStorage.removeItem('hm_house'); setHouse(null); }}>
+      <HashRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="calendar" element={<CalendarPage />} />
+            <Route path="expenses" element={<ExpensesPage />} />
+            <Route path="summary" element={<SummaryPage />} />
+            <Route path="installments" element={<InstallmentsPage />} />
+            <Route path="cashflow" element={<CashflowPage />} />
+            <Route path="maint" element={<ItemsPage key="maint" module="maint" />} />
+            <Route path="clean" element={<ItemsPage key="clean" module="clean" />} />
+            <Route path="plans" element={<ItemsPage key="plan" module="plan" />} />
+            <Route path="pets" element={<PetsPage />} />
+            <Route path="assets" element={<AssetsPage />} />
+            <Route path="members" element={<MembersPage />} />
+            <Route path="more" element={<MorePage />} />
+            <Route path="*" element={<Navigate to="/" />} />
+          </Route>
+        </Routes>
+      </HashRouter>
+    </HouseProvider>
+  );
+}

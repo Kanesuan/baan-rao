@@ -1,0 +1,148 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useHouse, useRows } from '../lib/house';
+import { supabase } from '../lib/supabase';
+import { kmoney, money, thMonthShort, toISO } from '../lib/format';
+import type { CfBudget, CfGoal, CfItem, Expense, Installment, InstallmentShare, Share } from '../lib/types';
+import { Empty, EntityForm, Icon, Page, must, type Field } from '../components/ui';
+
+const ITEM_FIELDS: Field[] = [{ key: 'kind', label: 'ประเภท', type: 'select', options: [{ value: 'income', label: 'รายรับประจำ / เดือน' }, { value: 'fixed', label: 'รายจ่ายประจำ / เดือน' }, { value: 'oneoff', label: 'ก้อนพิเศษครั้งเดียว (+ รับ / − จ่าย)' }] }, { key: 'name', label: 'ชื่อ', required: true }, { key: 'amount', label: 'จำนวนเงิน (ก้อนพิเศษ: ใส่ − ถ้าเป็นรายจ่าย)', type: 'number', required: true }, { key: 'month', label: 'เดือนที่เกิด (เฉพาะก้อนพิเศษ)', type: 'date' }, { key: 'note', label: 'หมายเหตุ', full: true }];
+
+export function CashflowPage() {
+  const { userId } = useHouse();
+  const [items, reloadI] = useRows<CfItem>('hm_cf_items', { scope: 'user', order: 'created_at' });
+  const [budgets, reloadB] = useRows<CfBudget>('hm_cf_budgets', { scope: 'user' });
+  const [goals, reloadG] = useRows<CfGoal>('hm_cf_goals', { scope: 'user' });
+  const [inst] = useRows<Installment>('hm_installments');
+  const [ishares] = useRows<InstallmentShare>('hm_installment_shares');
+  const [expenses] = useRows<Expense>('hm_expenses');
+  const [eshares] = useRows<Share>('hm_expense_shares');
+  const [savings, setSavings] = useState(0);
+  const [form, setForm] = useState<null | { t: 'item' | 'budget' | 'goal'; row?: any }>(null);
+  const [incDelta, setIncDelta] = useState(0);
+  const [whatIf, setWhatIf] = useState({ on: false, amount: 1200, months: 10 });
+
+  useEffect(() => { void supabase.from('hm_cf_settings').select('savings').eq('user_id', userId).maybeSingle().then(({ data }) => setSavings(Number(data?.savings ?? 0))); }, [userId]);
+  async function saveSavings() { const v = prompt('เงินเก็บตอนนี้ (บาท)', String(savings)); if (v == null) return; const n = Number(v); await supabase.from('hm_cf_settings').upsert({ user_id: userId, savings: n }); setSavings(n); }
+
+  const income = items.filter((i) => i.kind === 'income').reduce((t, i) => t + Number(i.amount), 0) + incDelta;
+  const fixed = items.filter((i) => i.kind === 'fixed').reduce((t, i) => t + Number(i.amount), 0);
+  // my share of the household's recurring bills (latest round of each recurring title)
+  const household = useMemo(() => {
+    const latest: Record<string, Expense> = {};
+    expenses.filter((e) => e.kind === 'recurring').forEach((e) => { if (!latest[e.title] || latest[e.title].due_date < e.due_date) latest[e.title] = e; });
+    return Object.values(latest).reduce((t, e) => t + Number(eshares.find((s) => s.expense_id === e.id && s.user_id === userId)?.amount ?? 0), 0);
+  }, [expenses, eshares, userId]);
+  const myInst = inst.map((i) => ({ i, amt: Number(ishares.find((s) => s.installment_id === i.id && s.user_id === userId)?.amount ?? 0), left: i.months - i.paid_months })).filter((x) => x.amt > 0 && x.left > 0);
+  if (whatIf.on) myInst.push({ i: { id: 'whatif', title: 'ผ่อนใหม่ (สมมติ)' } as Installment, amt: whatIf.amount, left: whatIf.months });
+
+  const months = Array.from({ length: 12 }, (_, m) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + m); return d; });
+  let bal = savings;
+  const rows = months.map((d, m) => {
+    const key = toISO(d).slice(0, 7);
+    const instAmt = myInst.reduce((t, x) => t + (m < x.left ? x.amt : 0), 0);
+    const ones = items.filter((i) => i.kind === 'oneoff' && i.month?.startsWith(key));
+    const one = ones.reduce((t, i) => t + Number(i.amount), 0);
+    const regular = income - fixed - household - instAmt;
+    const net = regular + one; bal += net;
+    const events = [...myInst.filter((x) => x.left === m && m > 0).map((x) => ({ t: `${x.i.title} จบ +${money(x.amt)}`, good: true })), ...ones.map((o) => ({ t: `${o.name} ${Number(o.amount) > 0 ? '+' : ''}${kmoney(Number(o.amount))}`, good: Number(o.amount) > 0 }))];
+    return { d, regular, net, bal, events };
+  });
+  const maxAbs = Math.max(1, ...rows.map((r) => Math.abs(r.net)));
+  const maxBal = Math.max(1, ...rows.map((r) => r.bal));
+  const now = rows[0];
+  const firstPos = rows.find((r) => r.regular > 0);
+  const out = fixed + household + myInst.reduce((t, x) => t + x.amt, 0);
+
+  const tips: { title: string; body: string; tone: 'warn' | 'bad' | 'good' }[] = [];
+  if (items.length === 0) tips.push({ title: 'เริ่มจากใส่รายรับและรายจ่ายประจำ', body: 'กด "เพิ่มรายการ" ใส่เงินเดือน ค่าอาหาร ค่าเดินทาง ผ่อนรถ ฯลฯ ส่วนแบ่งค่าบ้านและค่าผ่อนที่หารกันระบบดึงให้อัตโนมัติ', tone: 'good' });
+  else if (now.regular < 0) tips.push({ title: `ตอนนี้ติดลบเดือนละ ${money(-now.regular)}${firstPos ? ` · จะกลับเป็นบวกเดือน ${thMonthShort(firstPos.d)}` : ''}`, body: firstPos ? `เพราะค่าผ่อนทยอยจบ เดือนนั้นจะเหลือ ${money(firstPos.regular)} ระหว่างนี้ไม่ควรก่อหนี้ผ่อนใหม่` : 'ลองลดรายจ่ายประจำหรือหารายได้เพิ่ม เพราะยังไม่มีค่าผ่อนที่จะจบใน 12 เดือน', tone: 'warn' });
+  else tips.push({ title: `เดือนนี้เหลือ ${money(now.regular)} หลังจ่ายทุกอย่าง`, body: 'ตั้งโอนเข้าบัญชีเงินเก็บอัตโนมัติในวันเงินเดือนออก ก่อนจะเผลอใช้', tone: 'good' });
+  rows.filter((r) => r.net < 0 && r.regular >= 0).slice(0, 2).forEach((r) => tips.push({ title: `${thMonthShort(r.d)} ติดลบเพราะรายจ่ายก้อนพิเศษ`, body: `กันเงินล่วงหน้าเดือนละ ${money(Math.ceil(-r.net / Math.max(1, rows.indexOf(r) || 1) / 100) * 100)} ตั้งแต่ตอนนี้ จะไม่ต้องดึงเงินสำรอง`, tone: 'bad' }));
+  myInst.filter((x) => x.left < 12 && x.i.id !== 'whatif').slice(0, 1).forEach((x) => tips.push({ title: `${thMonthShort(months[x.left] ?? months[11])} ผ่อน${x.i.title}จบ · มีเงินเพิ่ม ${money(x.amt)}/เดือน`, body: 'ย้ายยอดนี้เข้าเป้าหมายเงินเก็บอัตโนมัติ แทนที่จะกลืนไปกับค่าใช้จ่าย', tone: 'good' }));
+  budgets.filter((b) => Number(b.spent) > Number(b.limit_amount)).forEach((b) => tips.push({ title: `${b.name} เกินงบ ${money(Number(b.spent) - Number(b.limit_amount))}`, body: 'ลองดูรายการที่ใช้บ่อยในหมวดนี้ และปรับงบเดือนหน้า', tone: 'warn' }));
+  const TONE = { warn: ['#FFF8EC', '#F5DFB5', '#8A520A'], bad: ['#FDF0EF', '#F6CFCB', '#B4302A'], good: ['#E3EFEB', '#C8DFD7', '#1E5B4F'] };
+  const avgSurplus = Math.max(1, rows.reduce((t, r) => t + Math.max(0, r.regular), 0) / 12);
+
+  async function submitForm(v: Record<string, any>) {
+    const table = form!.t === 'item' ? 'hm_cf_items' : form!.t === 'budget' ? 'hm_cf_budgets' : 'hm_cf_goals';
+    if (v.month) v.month = v.month.slice(0, 7) + '-01';
+    if (form!.row) must(await supabase.from(table).update(v).eq('id', form!.row.id)); else must(await supabase.from(table).insert({ ...v, user_id: userId }));
+    await Promise.all([reloadI(), reloadB(), reloadG()]);
+  }
+  async function del() { const table = form!.t === 'item' ? 'hm_cf_items' : form!.t === 'budget' ? 'hm_cf_budgets' : 'hm_cf_goals'; must(await supabase.from(table).delete().eq('id', form!.row.id)); await Promise.all([reloadI(), reloadB(), reloadG()]); }
+
+  return (
+    <Page title="Cash flow ของฉัน" sub="เห็นเฉพาะคุณ · ส่วนแบ่งค่าบ้านและค่าผ่อนที่หารกันดึงมาให้อัตโนมัติ" action={<button className="btn pr" onClick={() => setForm({ t: 'item' })}><Icon name="plus" size={18} color="#fff" sw={2} />เพิ่มรายการ</button>}>
+      <span className="row" style={{ gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--primary)', background: 'var(--primary-soft)', borderRadius: 999, padding: '4px 12px', alignSelf: 'flex-start' }}><Icon name="lock" size={14} sw={2} />ส่วนตัว · สมาชิกคนอื่นไม่เห็น</span>
+      <section className="grid-auto">
+        <div className="card"><p className="m" style={{ fontSize: 13 }}>รายรับ / เดือน</p><b style={{ fontSize: 26 }}>{money(income)}</b></div>
+        <div className="card"><p className="m" style={{ fontSize: 13 }}>รายจ่ายประจำ + ผ่อน</p><b style={{ fontSize: 26 }}>{money(out)}</b><p className="sub">ส่วนแบ่งค่าบ้าน {money(household)} · ผ่อน {money(myInst.reduce((t, x) => t + x.amt, 0))}</p></div>
+        <div className="card"><p className="m" style={{ fontSize: 13 }}>คงเหลือเดือนนี้</p><b style={{ fontSize: 26, color: now.regular < 0 ? '#B4302A' : '#1F7A44' }}>{now.regular > 0 ? '+' : ''}{money(now.regular)}</b></div>
+        <button className="card" style={{ textAlign: 'left', cursor: 'pointer' }} onClick={saveSavings}><p className="m" style={{ fontSize: 13 }}>เงินเก็บตอนนี้ <Icon name="edit" size={12} /></p><b style={{ fontSize: 26 }}>{money(savings)}</b><p className="sub">พอใช้จ่ายได้ {out ? (savings / out).toFixed(1) : '—'} เดือน</p></button>
+      </section>
+      <section className="card stack">
+        <div className="row wrap" style={{ alignItems: 'flex-start' }}><div style={{ flex: '1 1 280px' }}><h2 className="ttl">คาดการณ์ 12 เดือน</h2><p className="sub">แท่ง = เงินเข้า–ออกสุทธิ · ด้านล่าง = เงินเก็บสะสมคาดการณ์</p></div><div style={{ textAlign: 'right' }}><p className="sub">เงินเก็บ ณ {thMonthShort(months[11])}</p><b style={{ fontSize: 24, color: 'var(--primary)' }}>{money(rows[11].bal)}</b></div></div>
+        <div className="row wrap" style={{ gap: '10px 18px', padding: '12px 14px', borderRadius: 12, background: 'var(--bg)', fontSize: 13 }}>
+          <b>ลองปรับ:</b>
+          <span className="row" style={{ gap: 6 }}>รายรับ<button className="btn sm" aria-label="ลด" style={{ width: 34, padding: 0 }} onClick={() => setIncDelta(incDelta - 1000)}>−</button><b style={{ minWidth: 70, textAlign: 'center' }}>{incDelta >= 0 ? '+' : ''}{money(incDelta)}</b><button className="btn sm" aria-label="เพิ่ม" style={{ width: 34, padding: 0 }} onClick={() => setIncDelta(incDelta + 1000)}>+</button></span>
+          <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={whatIf.on} onChange={(e) => setWhatIf({ ...whatIf, on: e.target.checked })} style={{ width: 18, minHeight: 18, accentColor: '#1E5B4F' }} />ถ้าผ่อนของใหม่</label>
+          {whatIf.on && <span className="row" style={{ gap: 6 }}><input type="number" aria-label="ผ่อนต่อเดือน" value={whatIf.amount} onChange={(e) => setWhatIf({ ...whatIf, amount: Number(e.target.value) })} style={{ width: 100, minHeight: 34 }} />บาท ×<input type="number" aria-label="จำนวนเดือน" value={whatIf.months} onChange={(e) => setWhatIf({ ...whatIf, months: Number(e.target.value) })} style={{ width: 70, minHeight: 34 }} />เดือน</span>}
+        </div>
+        <div className="tw"><div style={{ minWidth: 860, display: 'grid', gridTemplateColumns: 'repeat(12,minmax(0,1fr))', gap: 8 }}>
+          {rows.map((r, i) => (
+            <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+              <span style={{ fontSize: 11, fontWeight: 600, color: r.net < 0 ? '#B4302A' : '#1F7A44' }}>{kmoney(r.net)}</span>
+              <div style={{ height: 90, width: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}><div style={{ width: '62%', borderRadius: '6px 6px 0 0', background: '#2E9A5B', height: r.net > 0 ? Math.max(3, (r.net / maxAbs) * 90) : 0 }} /></div>
+              <div style={{ height: 2, width: '100%', background: '#1D1C1A', opacity: 0.35 }} />
+              <div style={{ height: 90, width: '100%', display: 'flex', alignItems: 'flex-start', justifyContent: 'center' }}><div style={{ width: '62%', borderRadius: '0 0 6px 6px', background: '#E2685F', height: r.net < 0 ? Math.max(3, (-r.net / maxAbs) * 90) : 0 }} /></div>
+              <b style={{ fontSize: 12 }}>{thMonthShort(r.d)}</b>
+              <div style={{ height: 56, width: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}><div style={{ width: '62%', borderRadius: '4px 4px 0 0', background: '#9CC5B9', height: Math.max(3, (Math.max(0, r.bal) / maxBal) * 56) }} /></div>
+              <span style={{ fontSize: 11 }}>{kmoney(r.bal)}</span>
+              {r.events.map((e, j) => <span key={j} style={{ fontSize: 10, lineHeight: 1.3, textAlign: 'center', borderRadius: 6, padding: '3px 4px', width: '100%', background: e.good ? '#E3EFEB' : '#FDE3E1', color: e.good ? '#1E5B4F' : '#B4302A' }}>{e.t}</span>)}
+            </div>
+          ))}
+        </div></div>
+      </section>
+      <section className="stack" style={{ gap: 10 }}>
+        <h2 className="ttl">คำแนะนำจากข้อมูลของคุณ</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12 }}>
+          {tips.map((t, i) => <div key={i} style={{ borderRadius: 14, padding: '14px 16px', background: TONE[t.tone][0], border: `1px solid ${TONE[t.tone][1]}` }}><b style={{ fontSize: 14, color: TONE[t.tone][2] }}>{t.title}</b><p style={{ fontSize: 13, color: '#45433F', marginTop: 4, lineHeight: 1.5 }}>{t.body}</p></div>)}
+        </div>
+      </section>
+      <div className="row wrap" style={{ alignItems: 'flex-start', gap: 16 }}>
+        <section className="card stack" style={{ flex: '1 1 340px', gap: 4 }}>
+          <h2 className="ttl" style={{ marginBottom: 8 }}>รายรับ & รายจ่ายของฉัน</h2>
+          {items.length === 0 && <Empty>ยังไม่มีรายการ</Empty>}
+          {(['income', 'fixed', 'oneoff'] as const).map((k) => items.filter((i) => i.kind === k).map((i) => (
+            <button key={i.id} className="row" onClick={() => setForm({ t: 'item', row: i })} style={{ padding: '10px 0', borderTop: '1px solid var(--border)', background: 'none', border: 0, borderTopStyle: 'solid', textAlign: 'left', cursor: 'pointer' }}>
+              <div className="grow"><b style={{ fontSize: 14 }}>{i.name}</b><p className="sub">{k === 'income' ? 'รายรับ / เดือน' : k === 'fixed' ? 'รายจ่าย / เดือน' : `ก้อนพิเศษ · ${i.month ? thMonthShort(new Date(i.month)) : ''}`}{i.note ? ` · ${i.note}` : ''}</p></div>
+              <b style={{ color: k === 'income' || (k === 'oneoff' && Number(i.amount) > 0) ? '#1F7A44' : undefined }}>{money(i.amount)}</b>
+            </button>)))}
+          <div className="row" style={{ padding: '10px 0', borderTop: '1px solid var(--border)' }}><div className="grow"><b style={{ fontSize: 14 }}>ส่วนแบ่งค่าใช้จ่ายบ้าน</b><p className="sub">ดึงจากรายจ่ายประจำที่หารกัน</p></div><b>{money(household)}</b></div>
+          {myInst.filter((x) => x.i.id !== 'whatif').map((x) => <div key={x.i.id} className="row" style={{ padding: '10px 0', borderTop: '1px solid var(--border)' }}><div className="grow"><b style={{ fontSize: 14 }}>ผ่อน {x.i.title}</b><p className="sub">เหลือ {x.left} งวด · หลังจบ +{money(x.amt)}/เดือน</p></div><b>{money(x.amt)}</b></div>)}
+        </section>
+        <section className="card stack" style={{ flex: '1 1 300px', gap: 12 }}>
+          <div className="row"><h2 className="ttl grow">งบรายหมวด</h2><button className="btn sm" onClick={() => setForm({ t: 'budget' })}>+ งบ</button></div>
+          {budgets.length === 0 && <p className="m" style={{ fontSize: 14 }}>ยังไม่ได้ตั้งงบ</p>}
+          {budgets.map((b) => { const r = Number(b.spent) / Math.max(1, Number(b.limit_amount)); return (
+            <button key={b.id} className="stack" onClick={() => setForm({ t: 'budget', row: b })} style={{ gap: 5, background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer' }}>
+              <div className="row" style={{ fontSize: 13 }}><span className="grow">{b.name}</span><span>{money(b.spent)} / {money(b.limit_amount)}</span></div>
+              <div className="bar"><span style={{ width: `${Math.min(100, r * 100)}%`, background: r > 1 ? '#D6453D' : r > 0.85 ? '#E0A21F' : '#3F7D6F' }} /></div>
+            </button>); })}
+        </section>
+        <section className="card stack" style={{ flex: '1 1 300px', gap: 12 }}>
+          <div className="row"><h2 className="ttl grow">เป้าหมายเงินเก็บ</h2><button className="btn sm" onClick={() => setForm({ t: 'goal' })}>+ เป้า</button></div>
+          {goals.length === 0 && <p className="m" style={{ fontSize: 14 }}>ยังไม่มีเป้าหมาย</p>}
+          {goals.map((g) => { const left = Number(g.target) - Number(g.have); return (
+            <button key={g.id} className="stack" onClick={() => setForm({ t: 'goal', row: g })} style={{ gap: 6, padding: 12, borderRadius: 12, background: 'var(--bg)', border: 0, textAlign: 'left', cursor: 'pointer' }}>
+              <div className="row"><b className="grow" style={{ fontSize: 14 }}>{g.name}</b><span className="sub">{g.by_text}</span></div>
+              <div className="bar" style={{ background: '#E3E0D8' }}><span style={{ width: `${Math.min(100, (Number(g.have) / Math.max(1, Number(g.target))) * 100)}%` }} /></div>
+              <div className="row" style={{ fontSize: 12 }}><span className="grow">{money(g.have)} / {money(g.target)}</span><b>{left <= 0 ? 'ถึงเป้าแล้ว' : `ถึงเป้าในราว ${Math.ceil(left / avgSurplus)} เดือน`}</b></div>
+            </button>); })}
+        </section>
+      </div>
+      {form && <EntityForm title={form.row ? 'แก้ไข' : form.t === 'item' ? 'เพิ่มรายการ' : form.t === 'budget' ? 'ตั้งงบหมวด' : 'เพิ่มเป้าหมาย'} initial={form.row ?? (form.t === 'item' ? { kind: 'income' } : {})} onClose={() => setForm(null)} onSubmit={submitForm} onDelete={form.row ? del : undefined}
+        fields={form.t === 'item' ? ITEM_FIELDS : form.t === 'budget' ? [{ key: 'name', label: 'หมวด', required: true }, { key: 'limit_amount', label: 'งบต่อเดือน', type: 'number', required: true }, { key: 'spent', label: 'ใช้ไปแล้วเดือนนี้', type: 'number' }] : [{ key: 'name', label: 'ชื่อเป้าหมาย', required: true }, { key: 'target', label: 'เป้า (บาท)', type: 'number', required: true }, { key: 'have', label: 'มีแล้ว (บาท)', type: 'number' }, { key: 'by_text', label: 'ภายในเมื่อไหร่', placeholder: 'ต.ค. 2570' }]} />}
+    </Page>
+  );
+}
