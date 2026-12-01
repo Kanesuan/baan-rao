@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { supabase, errMsg } from '../lib/supabase';
+import { useEffect, useState } from 'react';
+import { supabase, errMsg, SUPABASE_URL, SUPABASE_KEY } from '../lib/supabase';
 import { Icon } from '../components/ui';
 
 const redirectTo = () => window.location.origin + window.location.pathname;
@@ -9,9 +9,12 @@ export function AuthPage() {
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [providers, setProviders] = useState<Record<string, boolean>>({});
+  useEffect(() => { fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } }).then((r) => r.json()).then((j) => setProviders(j.external ?? {})).catch(() => {}); }, []);
 
   async function oauth(provider: 'google' | 'facebook') {
     setErr('');
+    if (!providers[provider]) { setErr(`ยังไม่ได้เปิดการเข้าสู่ระบบด้วย ${provider === 'google' ? 'Google' : 'Facebook'} · ใช้อีเมลไปก่อนได้`); return; }
     const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: redirectTo() } });
     if (error) setErr(error.message.includes('not enabled') ? `ยังไม่ได้เปิดการเข้าสู่ระบบด้วย ${provider === 'google' ? 'Google' : 'Facebook'} ในระบบ ใช้อีเมลไปก่อนได้` : errMsg(error));
   }

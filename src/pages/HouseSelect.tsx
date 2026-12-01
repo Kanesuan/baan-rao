@@ -36,7 +36,8 @@ export function HouseSelect({ session, onPick }: { session: Session; onPick: (h:
       } else {
         const { data, error } = await supabase.rpc('hm_join_house', { p_name: name, p_code: code, p_display_name: display });
         if (error) throw error;
-        if (data?.[0]?.status === 'pending') setInfo('ส่งคำขอเข้าบ้านแล้ว รอเจ้าของบ้านกดอนุมัติ');
+        if (!data?.length) throw new Error('ชื่อบ้านหรือรหัสไม่ถูกต้อง');
+        if (data[0].status === 'pending') setInfo('ส่งคำขอเข้าบ้านแล้ว รอเจ้าของบ้านกดอนุมัติ');
       }
       setName(''); setCode('');
       await load();
