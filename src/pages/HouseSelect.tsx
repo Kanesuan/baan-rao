@@ -31,8 +31,10 @@ export function HouseSelect({ session, onPick }: { session: Session; onPick: (h:
     e.preventDefault(); setBusy(true); setErr(''); setInfo('');
     try {
       if (mode === 'create') {
-        const { error } = await supabase.rpc('hm_create_house', { p_name: name, p_code: code, p_display_name: display });
+        const { data: hid, error } = await supabase.rpc('hm_create_house', { p_name: name, p_code: code, p_display_name: display });
         if (error) throw error;
+        const { data: h } = await supabase.from('hm_houses').select('id,name,owner_id,require_approval,sms_rules,created_at').eq('id', hid).single();
+        if (h) { onPick(h as House); return; }
       } else {
         const { data, error } = await supabase.rpc('hm_join_house', { p_name: name, p_code: code, p_display_name: display });
         if (error) throw error;
