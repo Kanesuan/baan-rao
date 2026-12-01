@@ -18,7 +18,7 @@ export async function loadEvents(houseId: string, from: string, to: string): Pro
   }
   const map: Record<string, CatKey> = { maint: 'mnt', clean: 'cln', plan: 'pln' };
   for (const it of (items.data ?? []) as Item[]) {
-    if (it.next_due && inRange(it.next_due)) out.push({ date: it.next_due, cat: map[it.module], priority: it.priority, title: it.title, sub: it.task ?? undefined, link: it.module === 'plan' ? '/plans' : `/${it.module}` });
+    if (it.next_due && inRange(it.next_due)) out.push({ date: it.next_due, cat: map[it.module], priority: it.priority, title: it.title, sub: it.task ?? undefined, link: it.module === 'plan' ? '/plans' : it.module === 'maint' ? '/assets' : '/clean' });
   }
   for (const r of (recs.data ?? []) as PetRecord[]) {
     if (r.follow_up_date && inRange(r.follow_up_date)) out.push({ date: r.follow_up_date, cat: 'pet', priority: 'P1', title: r.follow_up || `ติดตามผล: ${r.symptom}`, link: '/pets' });

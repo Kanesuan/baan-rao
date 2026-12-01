@@ -38,7 +38,7 @@ export function Dashboard() {
         {stat('wallet', '#1E5B4F', 'รายจ่ายบ้านเดือนนี้', money(monthTotal), `${expenses.filter((e) => e.due_date.startsWith(month)).length} รายการ`, '/summary')}
         {stat('clock', '#C2392F', 'ฉันต้องจ่าย', money(sum(iOwe)), `${iOwe.length} รายการ`, '/expenses')}
         {stat('check', '#9A6408', 'รอฉันยืนยันรับเงิน', `${toConfirm.length} รายการ`, `รวม ${money(sum(toConfirm))}`, '/expenses')}
-        {stat('wrench', '#7A4FD6', 'งานดูแลบ้านใกล้ถึง', `${careSoon.length} งาน`, 'ภายใน 3 สัปดาห์', '/maint')}
+        {stat('wrench', '#7A4FD6', 'งานดูแลบ้านใกล้ถึง', `${careSoon.length} งาน`, 'ภายใน 3 สัปดาห์', '/assets')}
       </section>
       <div className="row wrap" style={{ alignItems: 'flex-start', gap: 16 }}>
         <section className="card" style={{ flex: '999 1 480px' }}>
@@ -61,7 +61,7 @@ export function Dashboard() {
           ))}
           <h2 className="ttl" style={{ marginTop: 8 }}>ต้องดูแลเร็วๆ นี้</h2>
           {careSoon.length === 0 ? <p className="m" style={{ fontSize: 14 }}>ไม่มีงานใกล้ถึง</p> : careSoon.slice(0, 5).map((i) => { const d = dueLabel(i.next_due); return (
-            <Link key={i.id} to={`/${i.module}`} className="row" style={{ textDecoration: 'none', color: 'inherit' }}><div className="grow"><b style={{ fontSize: 14 }}>{i.title}</b><div className="sub">{i.task ?? ''}</div></div><span style={{ fontSize: 12, fontWeight: 600, color: d.color }}>{d.text}</span></Link>); })}
+            <Link key={i.id} to={i.module === 'maint' ? '/assets' : `/${i.module}`} className="row" style={{ textDecoration: 'none', color: 'inherit' }}><div className="grow"><b style={{ fontSize: 14 }}>{i.title}</b><div className="sub">{i.task ?? ''}</div></div><span style={{ fontSize: 12, fontWeight: 600, color: d.color }}>{d.text}</span></Link>); })}
         </section>
       </div>
     </Page>

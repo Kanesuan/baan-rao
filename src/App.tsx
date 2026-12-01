@@ -44,7 +44,7 @@ export function App() {
             <Route path="summary" element={<SummaryPage />} />
             <Route path="installments" element={<Navigate to="/expenses?tab=installment" replace />} />
             <Route path="cashflow" element={<CashflowPage />} />
-            <Route path="maint" element={<ItemsPage key="maint" module="maint" />} />
+            <Route path="maint" element={<Navigate to="/assets" replace />} />
             <Route path="clean" element={<ItemsPage key="clean" module="clean" />} />
             <Route path="plans" element={<ItemsPage key="plan" module="plan" />} />
             <Route path="pets" element={<PetsPage />} />
