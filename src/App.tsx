@@ -27,7 +27,10 @@ export function App() {
     return () => data.subscription.unsubscribe();
   }, []);
   // Clean the ?code= left in the URL after a magic-link / OAuth sign-in
-  useEffect(() => { if (session && window.location.search.includes('code=')) window.history.replaceState(null, '', window.location.pathname + window.location.hash); }, [session]);
+  useEffect(() => {
+    const dirty = window.location.search.includes('code=') || /access_token=|error=/.test(window.location.hash);
+    if (dirty && session !== undefined) window.history.replaceState(null, '', window.location.pathname);
+  }, [session]);
 
   if (session === undefined) return <div style={{ padding: 40 }} className="m">กำลังโหลด…</div>;
   if (!session) return <AuthPage />;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase, errMsg, SUPABASE_URL, SUPABASE_KEY } from '../lib/supabase';
+import { supabase, errMsg, SUPABASE_URL, SUPABASE_KEY, urlAuthError } from '../lib/supabase';
 import { Icon } from '../components/ui';
 
 const redirectTo = () => window.location.origin + window.location.pathname;
@@ -7,7 +7,7 @@ const redirectTo = () => window.location.origin + window.location.pathname;
 export function AuthPage() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
-  const [err, setErr] = useState('');
+  const [err, setErr] = useState(urlAuthError ?? '');
   const [busy, setBusy] = useState(false);
   const [providers, setProviders] = useState<Record<string, boolean>>({});
   useEffect(() => { fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } }).then((r) => r.json()).then((j) => setProviders(j.external ?? {})).catch(() => {}); }, []);
@@ -46,7 +46,7 @@ export function AuthPage() {
           <button className="btn" style={{ minHeight: 50, background: '#1877F2', borderColor: '#1877F2', color: '#fff' }} onClick={() => oauth('facebook')}><span style={{ width: 22, height: 22, borderRadius: '50%', background: '#fff', color: '#1877F2', fontWeight: 700, fontSize: 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>f</span>ดำเนินการต่อด้วย Facebook</button>
           <div className="row sub"><span style={{ flex: 1, height: 1, background: 'var(--border)' }} />หรือใช้อีเมล<span style={{ flex: 1, height: 1, background: 'var(--border)' }} /></div>
           {sent ? (
-            <div style={{ background: 'var(--primary-soft)', color: 'var(--primary)', borderRadius: 12, padding: 14, fontSize: 14 }}>ส่งลิงก์เข้าสู่ระบบไปที่ <b>{email}</b> แล้ว เปิดอีเมลแล้วกดลิงก์บนอุปกรณ์นี้ได้เลย</div>
+            <div style={{ background: 'var(--primary-soft)', color: 'var(--primary)', borderRadius: 12, padding: 14, fontSize: 14 }}>ส่งลิงก์เข้าสู่ระบบไปที่ <b>{email}</b> แล้ว เปิดอีเมลแล้วกดลิงก์ได้เลย (ลิงก์ใช้ได้ครั้งเดียว ภายใน 1 ชั่วโมง)</div>
           ) : (
             <form onSubmit={magic} className="stack" style={{ gap: 10 }}>
               <label className="field">อีเมล<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label>
