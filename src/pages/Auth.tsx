@@ -24,6 +24,13 @@ export function AuthPage() {
     setBusy(false);
     if (error) setErr(errMsg(error)); else setSent(true);
   }
+  const [code, setCode] = useState('');
+  async function verify(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setErr('');
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
+    setBusy(false);
+    if (error) setErr(error.message.toLowerCase().includes('expired') || error.message.toLowerCase().includes('invalid') ? 'รหัสไม่ถูกต้องหรือหมดอายุ ลองขอใหม่' : errMsg(error));
+  }
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexWrap: 'wrap', background: 'var(--bg)' }}>
@@ -46,11 +53,18 @@ export function AuthPage() {
           <button className="btn" style={{ minHeight: 50, background: '#1877F2', borderColor: '#1877F2', color: '#fff' }} onClick={() => oauth('facebook')}><span style={{ width: 22, height: 22, borderRadius: '50%', background: '#fff', color: '#1877F2', fontWeight: 700, fontSize: 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>f</span>ดำเนินการต่อด้วย Facebook</button>
           <div className="row sub"><span style={{ flex: 1, height: 1, background: 'var(--border)' }} />หรือใช้อีเมล<span style={{ flex: 1, height: 1, background: 'var(--border)' }} /></div>
           {sent ? (
-            <div style={{ background: 'var(--primary-soft)', color: 'var(--primary)', borderRadius: 12, padding: 14, fontSize: 14 }}>ส่งลิงก์เข้าสู่ระบบไปที่ <b>{email}</b> แล้ว เปิดอีเมลแล้วกดลิงก์ได้เลย (ลิงก์ใช้ได้ครั้งเดียว ภายใน 1 ชั่วโมง)</div>
+            <div className="stack" style={{ gap: 10 }}>
+              <div style={{ background: 'var(--primary-soft)', color: 'var(--primary)', borderRadius: 12, padding: 14, fontSize: 14 }}>ส่งอีเมลไปที่ <b>{email}</b> แล้ว กดปุ่ม/ลิงก์ "Sign in" ในอีเมล หรือกรอกรหัสจากอีเมลด้านล่าง (ใช้ได้ครั้งเดียว ภายใน 1 ชั่วโมง)</div>
+              <form onSubmit={verify} className="row">
+                <input aria-label="รหัสจากอีเมล" inputMode="numeric" autoComplete="one-time-code" placeholder="รหัสจากอีเมล" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 10))} style={{ letterSpacing: 4, fontSize: 18, fontWeight: 700 }} />
+                <button className="btn pr" style={{ minHeight: 44 }} disabled={busy || code.length < 6}>เข้าสู่ระบบ</button>
+              </form>
+              <button type="button" className="btn ghost sm" onClick={() => { setSent(false); setCode(''); }}>ส่งใหม่ / เปลี่ยนอีเมล</button>
+            </div>
           ) : (
             <form onSubmit={magic} className="stack" style={{ gap: 10 }}>
               <label className="field">อีเมล<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label>
-              <button className="btn pr" style={{ minHeight: 46 }} disabled={busy}>{busy ? 'กำลังส่ง…' : 'ส่งลิงก์เข้าสู่ระบบทางอีเมล'}</button>
+              <button className="btn pr" style={{ minHeight: 46 }} disabled={busy}>{busy ? 'กำลังส่ง…' : 'ส่งลิงก์/รหัสเข้าสู่ระบบทางอีเมล'}</button>
             </form>
           )}
           {err && <p className="err">{err}</p>}
