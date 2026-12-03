@@ -1,61 +1,116 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, Link } from 'react-router-dom';
 import { useHouse } from '../lib/house';
-import { Icon, Avatar } from './ui';
+import { Icon, IconBox, Avatar, TextSizeControl } from './ui';
+import { Mascot } from './Mascot';
+import { useDialog } from './dialog';
 import { supabase } from '../lib/supabase';
 
-export const NAV: ([string, string, string] | [string])[] = [
-  ['/', 'home', 'ภาพรวม'], ['/calendar', 'calendar', 'ปฏิทิน'],
-  ['การเงิน'], ['/expenses', 'wallet', 'ค่าใช้จ่าย & ผ่อน'], ['/summary', 'chart', 'สรุปรายจ่าย'], ['/cashflow', 'trend', 'Cash flow ของฉัน'],
-  ['ดูแลบ้าน'], ['/assets', 'wrench', 'ทรัพย์สิน & บำรุงรักษา'], ['/clean', 'sparkles', 'ทำความสะอาด'], ['/plans', 'flag', 'แผนอนาคต'], ['/pets', 'paw', 'สัตว์เลี้ยง'],
-  ['ตั้งค่า'], ['/members', 'users', 'สมาชิก & SMS'],
+type NavItem = { to: string; icon: string; label: string; desc: string; color: string };
+export const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
+  { items: [
+    { to: '/', icon: 'home', label: 'หน้าแรก', desc: 'วันนี้มีอะไรต้องทำ', color: '#1E5B4F' },
+    { to: '/calendar', icon: 'calendar', label: 'ปฏิทิน', desc: 'ดูนัดและกำหนดทั้งเดือน', color: '#1E5B4F' },
+  ] },
+  { title: 'เรื่องเงิน', items: [
+    { to: '/expenses', icon: 'wallet', label: 'ค่าใช้จ่าย', desc: 'จดรายจ่าย ค่าน้ำไฟ ของผ่อน', color: '#2F6FDE' },
+    { to: '/summary', icon: 'chart', label: 'สรุปรายจ่ายบ้าน', desc: 'เดือนนี้บ้านใช้ไปเท่าไร', color: '#2F6FDE' },
+    { to: '/cashflow', icon: 'trend', label: 'เงินของฉัน', desc: 'รายรับ รายจ่าย เงินเก็บส่วนตัว', color: '#237A47' },
+  ] },
+  { title: 'ดูแลบ้าน', items: [
+    { to: '/assets', icon: 'wrench', label: 'ของในบ้าน & ซ่อม', desc: 'แอร์ ทีวี รถ และนัดล้าง/ซ่อม', color: '#E07A1F' },
+    { to: '/clean', icon: 'sparkles', label: 'ทำความสะอาด', desc: 'งานบ้าน ใครทำอะไร เมื่อไร', color: '#14998B' },
+    { to: '/plans', icon: 'flag', label: 'แผนในอนาคต', desc: 'สิ่งที่อยากทำ ของที่อยากซื้อ', color: '#7A4FD6' },
+    { to: '/pets', icon: 'paw', label: 'สัตว์เลี้ยง', desc: 'วัคซีน หาหมอ นัดครั้งหน้า', color: '#D9487A' },
+  ] },
+  { title: 'ตั้งค่า', items: [
+    { to: '/members', icon: 'users', label: 'คนในบ้าน & ตั้งค่า', desc: 'ชวนคนเข้าบ้าน รหัสบ้าน SMS', color: '#5E5A53' },
+  ] },
 ];
+const ALL = NAV_GROUPS.flatMap((g) => g.items);
+
+function useSignOut() {
+  const dialog = useDialog();
+  return async () => { if (await dialog.confirm({ title: 'ออกจากระบบ?', message: 'ครั้งหน้าต้องเข้าสู่ระบบด้วยอีเมลอีกครั้ง', ok: 'ออกจากระบบ' })) await supabase.auth.signOut(); };
+}
 
 export function Layout() {
   const { house, me, userId, active, switchHouse, session } = useHouse();
+  const signOut = useSignOut();
   return (
     <div className="app">
       <aside className="sidebar" aria-label="เมนูหลัก">
-        <div className="row" style={{ padding: '4px 8px 16px' }}>
-          <span style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--primary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name="home" color="#fff" size={22} sw={2} /></span>
-          <div className="grow"><div style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{house.name}</div><div className="sub">{active.length} สมาชิก</div></div>
-          <button className="btn ghost sm" title="สลับบ้าน" aria-label="สลับบ้าน" onClick={switchHouse}><Icon name="left" size={16} /></button>
-        </div>
+        <Link to="/" className="row" style={{ padding: '0 6px 14px', textDecoration: 'none', color: 'inherit' }}>
+          <Mascot size={52} />
+          <div className="grow"><div className="ttl" style={{ fontSize: 18, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{house.name}</div><div className="sub">บ้านเรา · {active.length} คน</div></div>
+        </Link>
         <nav className="nav" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {NAV.map((n, i) => n.length === 1 ? <div key={i} className="sec">{n[0]}</div> : (
-            <NavLink key={n[0]} to={n[0]} end={n[0] === '/'}><Icon name={n[1]} />{n[2]}</NavLink>
+          {NAV_GROUPS.map((g, i) => (
+            <div key={i} style={{ display: 'contents' }}>
+              {g.title && <div className="sec">{g.title}</div>}
+              {g.items.map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/'}><Icon name={n.icon} />{n.label}</NavLink>)}
+            </div>
           ))}
         </nav>
         <div style={{ flex: 1, minHeight: 24 }} />
-        <div className="row" style={{ padding: 12, borderRadius: 12, background: 'var(--bg)', gap: 10 }}>
-          <Avatar id={userId} name={me.display_name} size={32} />
-          <div className="grow"><div style={{ fontSize: 14, fontWeight: 600 }}>{me.display_name}</div><div className="sub" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{session.user.email}</div></div>
-          <button className="btn ghost sm" aria-label="ออกจากระบบ" title="ออกจากระบบ" onClick={() => supabase.auth.signOut()}><Icon name="logout" size={18} /></button>
+        <div className="stack" style={{ gap: 8, padding: 12, borderRadius: 14, background: 'var(--bg)' }}>
+          <div className="sub" style={{ fontWeight: 600 }}>ขนาดตัวอักษร</div>
+          <TextSizeControl compact />
+        </div>
+        <div className="row" style={{ padding: 12, marginTop: 8, borderRadius: 14, background: 'var(--bg)', gap: 10 }}>
+          <Avatar id={userId} name={me.display_name} size={36} />
+          <div className="grow" style={{ minWidth: 0 }}><div style={{ fontSize: 15, fontWeight: 600 }}>{me.display_name}</div><div className="sub" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{session.user.email}</div></div>
+        </div>
+        <div className="row" style={{ marginTop: 8, gap: 8 }}>
+          <button className="btn sm grow" onClick={switchHouse}><Icon name="home" size={18} />เปลี่ยนบ้าน</button>
+          <button className="btn sm grow" onClick={signOut}><Icon name="logout" size={18} />ออกจากระบบ</button>
         </div>
       </aside>
       <main className="main"><Outlet /></main>
       <nav className="tabbar" aria-label="เมนูมือถือ">
-        <NavLink to="/" end><Icon name="home" size={22} />หน้าหลัก</NavLink>
-        <NavLink to="/calendar"><Icon name="calendar" size={22} />ปฏิทิน</NavLink>
-        <NavLink to="/expenses?add=1" className="fab" aria-label="เพิ่มรายจ่าย"><Icon name="plus" size={26} color="#fff" sw={2.2} /></NavLink>
-        <NavLink to="/cashflow"><Icon name="trend" size={22} />เงินของฉัน</NavLink>
-        <NavLink to="/more"><Icon name="menu" size={22} />เมนู</NavLink>
+        <NavLink to="/" end><Icon name="home" size={26} />หน้าแรก</NavLink>
+        <NavLink to="/calendar"><Icon name="calendar" size={26} />ปฏิทิน</NavLink>
+        <NavLink to="/expenses?add=1" className="fab" aria-label="จดรายจ่ายใหม่"><Icon name="plus" size={28} color="#fff" sw={2.4} />จดรายจ่าย</NavLink>
+        <NavLink to="/cashflow"><Icon name="trend" size={26} />เงินของฉัน</NavLink>
+        <NavLink to="/more"><Icon name="grid" size={26} />เมนูทั้งหมด</NavLink>
       </nav>
     </div>
   );
 }
 
 export function MorePage() {
-  const { house, switchHouse } = useHouse();
+  const { house, switchHouse, me } = useHouse();
+  const signOut = useSignOut();
   return (
     <>
-      <header className="topbar"><h1>เมนู</h1></header>
-      <p className="m">{house.name}</p>
-      <div className="card" style={{ padding: 8 }}>
-        <nav className="nav" style={{ display: 'flex', flexDirection: 'column' }}>
-          {NAV.filter((n) => n.length === 3).map((n) => <NavLink key={n[0]} to={n[0]} end={n[0] === '/'}><Icon name={n[1]!} />{n[2]}</NavLink>)}
-        </nav>
-      </div>
-      <div className="row wrap"><button className="btn" onClick={switchHouse}>สลับบ้าน</button><button className="btn danger" onClick={() => supabase.auth.signOut()}>ออกจากระบบ</button></div>
+      <header className="topbar"><div className="grow"><h1>เมนูทั้งหมด</h1><p className="m" style={{ fontSize: 16 }}>แตะเพื่อเปิดหน้าที่ต้องการ</p></div></header>
+      {NAV_GROUPS.map((g, i) => (
+        <section key={i} className="stack" style={{ gap: 10 }}>
+          {g.title && <h2 className="ttl" style={{ fontSize: 18 }}>{g.title}</h2>}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 12 }}>
+            {g.items.map((n) => (
+              <Link key={n.to} to={n.to} className="tile" style={{ alignItems: 'flex-start', textAlign: 'left', justifyContent: 'flex-start', minHeight: 140 }}>
+                <IconBox name={n.icon} color={n.color} size={52} />
+                <span>{n.label}</span>
+                <span className="sub" style={{ fontWeight: 400 }}>{n.desc}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
+      <section className="card stack" style={{ gap: 14 }}>
+        <h2 className="ttl" style={{ fontSize: 18 }}>ตัวหนังสือเล็กไปไหม?</h2>
+        <p className="m">เลือกขนาดที่อ่านสบายตา ระบบจะจำไว้ในเครื่องนี้</p>
+        <TextSizeControl />
+      </section>
+      <section className="card stack" style={{ gap: 12 }}>
+        <div className="m">ตอนนี้อยู่ที่ <b style={{ color: 'var(--text)' }}>{house.name}</b> ในชื่อ <b style={{ color: 'var(--text)' }}>{me.display_name}</b></div>
+        <div className="row wrap">
+          <button className="btn grow" onClick={switchHouse}><Icon name="home" size={20} />เปลี่ยนไปบ้านอื่น</button>
+          <button className="btn danger grow" onClick={signOut}><Icon name="logout" size={20} />ออกจากระบบ</button>
+        </div>
+      </section>
     </>
   );
 }
+
+export const navInfo = (to: string) => ALL.find((n) => n.to === to);

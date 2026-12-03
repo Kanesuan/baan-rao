@@ -1,19 +1,19 @@
 export type Priority = 'P1' | 'P2' | 'P3' | 'P4';
 
-export const PRIORITY: Record<Priority, { label: string; short: string; cls: string; o: number }> = {
-  P1: { label: 'เร่งด่วน · สำคัญ', short: 'เร่งด่วน · สำคัญ', cls: 'p1', o: 1 },
-  P2: { label: 'สำคัญ · ไม่เร่งด่วน', short: 'สำคัญ', cls: 'p2', o: 0.6 },
-  P3: { label: 'เร่งด่วน · ไม่สำคัญ', short: 'เร่งด่วน', cls: 'p3', o: 0.32 },
-  P4: { label: 'ไม่เร่งด่วน · ไม่สำคัญ', short: 'ไม่เร่งด่วน', cls: 'p4', o: 0.14 },
+export const PRIORITY: Record<Priority, { label: string; short: string; desc: string; cls: string; o: number }> = {
+  P1: { label: 'ด่วนและสำคัญ', short: 'ด่วนมาก', desc: 'ต้องทำก่อน ห้ามลืม', cls: 'p1', o: 1 },
+  P2: { label: 'สำคัญ แต่ยังไม่รีบ', short: 'สำคัญ', desc: 'วางแผนไว้ ทำให้ทันเวลา', cls: 'p2', o: 0.6 },
+  P3: { label: 'รีบ แต่ไม่สำคัญมาก', short: 'รีบ', desc: 'ทำเร็วๆ หรือฝากคนอื่นได้', cls: 'p3', o: 0.32 },
+  P4: { label: 'ไว้ทีหลังได้', short: 'ไว้ทีหลัง', desc: 'ไม่รีบ ไม่สำคัญมาก', cls: 'p4', o: 0.14 },
 };
 export const PRIORITY_OPTIONS = (Object.keys(PRIORITY) as Priority[]).map((k) => ({ value: k, label: PRIORITY[k].label }));
 
 export type CatKey = 'exp' | 'mnt' | 'cln' | 'pln' | 'pet';
 export const CATS: Record<CatKey, { name: string; color: string }> = {
   exp: { name: 'ค่าใช้จ่าย', color: '#2F6FDE' },
-  mnt: { name: 'บำรุงรักษา', color: '#E07A1F' },
+  mnt: { name: 'ซ่อมบำรุง', color: '#E07A1F' },
   cln: { name: 'ทำความสะอาด', color: '#14998B' },
-  pln: { name: 'แผนอนาคต', color: '#7A4FD6' },
+  pln: { name: 'แผนในอนาคต', color: '#7A4FD6' },
   pet: { name: 'สัตว์เลี้ยง', color: '#D9487A' },
 };
 

@@ -35,7 +35,7 @@ export function HouseProvider({ session, house: initial, onSwitch, children }: {
   }, [initial.id]);
   useEffect(() => { void reloadHouse(); }, [reloadHouse]);
 
-  const toast = useCallback((t: string) => { setMsg(t); window.setTimeout(() => setMsg(''), 2600); }, []);
+  const toast = useCallback((t: string) => { setMsg(t); window.setTimeout(() => setMsg(''), 3800); }, []);
   const active = members.filter((m) => m.status === 'active');
   const me = members.find((m) => m.user_id === userId) ?? { house_id: house.id, user_id: userId, role: 'member', status: 'active', display_name: 'ฉัน', sms_enabled: true, created_at: '' } as Member;
   const nameOf = (id: string | null | undefined) => (id ? members.find((m) => m.user_id === id)?.display_name ?? 'สมาชิก' : '—');
@@ -43,7 +43,7 @@ export function HouseProvider({ session, house: initial, onSwitch, children }: {
   return (
     <HouseCtx.Provider value={{ session, userId, house, members, active, me, isOwner: me.role === 'owner', nameOf, reloadHouse, switchHouse: onSwitch, toast }}>
       {children}
-      {msg && <div className="toast" role="status">{msg}</div>}
+      {msg && <div className="toast" role="status"><span style={{ width: 28, height: 28, borderRadius: "50%", background: "#F2B441", color: "#1F1D1A", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, flex: "none" }}>✓</span>{msg}</div>}
     </HouseCtx.Provider>
   );
 }

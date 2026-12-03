@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react';
 import { supabase, errMsg, SUPABASE_URL, SUPABASE_KEY, urlAuthError } from '../lib/supabase';
-import { Icon } from '../components/ui';
+import { Icon, TextSizeControl } from '../components/ui';
+import { Mascot, Say } from '../components/Mascot';
 
 const redirectTo = () => window.location.origin + window.location.pathname;
+
+function Step({ n, on, done, children }: { n: number; on: boolean; done?: boolean; children: React.ReactNode }) {
+  return (
+    <div className="row" style={{ gap: 10, opacity: on || done ? 1 : 0.45 }}>
+      <span style={{ width: 34, height: 34, borderRadius: '50%', flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, background: done ? 'var(--ok)' : on ? 'var(--primary)' : '#E4DDD0', color: done || on ? '#fff' : 'var(--muted)' }}>{done ? <Icon name="check" size={18} sw={3} /> : n}</span>
+      <span style={{ fontWeight: on ? 700 : 500, fontSize: 16 }}>{children}</span>
+    </div>
+  );
+}
 
 export function AuthPage() {
   const [email, setEmail] = useState('');
@@ -14,9 +24,8 @@ export function AuthPage() {
 
   async function oauth(provider: 'google' | 'facebook') {
     setErr('');
-    if (!providers[provider]) { setErr(`ยังไม่ได้เปิดการเข้าสู่ระบบด้วย ${provider === 'google' ? 'Google' : 'Facebook'} · ใช้อีเมลไปก่อนได้`); return; }
     const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: redirectTo() } });
-    if (error) setErr(error.message.includes('not enabled') ? `ยังไม่ได้เปิดการเข้าสู่ระบบด้วย ${provider === 'google' ? 'Google' : 'Facebook'} ในระบบ ใช้อีเมลไปก่อนได้` : errMsg(error));
+    if (error) setErr(errMsg(error));
   }
   async function magic(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr('');
@@ -29,46 +38,56 @@ export function AuthPage() {
     e.preventDefault(); setBusy(true); setErr('');
     const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
     setBusy(false);
-    if (error) setErr(error.message.toLowerCase().includes('expired') || error.message.toLowerCase().includes('invalid') ? 'รหัสไม่ถูกต้องหรือหมดอายุ ลองขอใหม่' : errMsg(error));
+    if (error) setErr(/expired|invalid/i.test(error.message) ? 'รหัสไม่ถูกต้องหรือหมดอายุแล้ว กด "ส่งอีเมลใหม่" แล้วลองอีกครั้ง' : errMsg(error));
   }
+  const social = providers.google || providers.facebook;
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexWrap: 'wrap', background: 'var(--bg)' }}>
-      <section style={{ flex: '1 1 420px', background: 'var(--primary)', color: '#fff', padding: '48px 40px', display: 'flex', flexDirection: 'column', gap: 32, justifyContent: 'space-between' }}>
-        <div className="row"><span style={{ width: 44, height: 44, borderRadius: 12, background: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="home" color="#1E5B4F" size={24} sw={2} /></span><b style={{ fontSize: 24 }}>บ้านเรา</b></div>
-        <div style={{ maxWidth: 520 }}>
-          <h1 style={{ fontSize: 'clamp(32px,5vw,46px)', lineHeight: 1.25, marginBottom: 16 }}>จัดการบ้านทั้งหลัง<br />ในที่เดียว</h1>
-          <p style={{ fontSize: 17, lineHeight: 1.6, color: '#CFE3DD' }}>ค่าใช้จ่าย หารเงิน งานบ้าน บำรุงรักษา สัตว์เลี้ยง และแผนในอนาคต ทุกคนในบ้านเห็นข้อมูลชุดเดียวกัน</p>
+      <section style={{ flex: '1 1 400px', background: 'linear-gradient(160deg, #1E5B4F 0%, #15443A 100%)', color: '#fff', padding: '40px 36px', display: 'flex', flexDirection: 'column', gap: 28, justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
+        <div aria-hidden style={{ position: 'absolute', right: -60, bottom: -60, width: 260, height: 260, borderRadius: '50%', background: 'rgba(242,180,65,.14)' }} />
+        <div className="row" style={{ gap: 14 }}>
+          <span style={{ background: '#FBF7EF', borderRadius: 26, padding: 6, display: 'inline-flex' }}><Mascot mood="wave" size={78} /></span>
+          <div><b style={{ fontSize: 30, fontFamily: 'var(--font-display)' }}>บ้านเรา</b><div style={{ color: '#CFE3DD', fontSize: 16 }}>สมุดบ้านของทุกคนในครอบครัว</div></div>
         </div>
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 12, fontSize: 15 }}>
-          <li className="row"><Icon name="wallet" color="#fff" />หารค่าใช้จ่าย พร้อมระบบยืนยันรับเงิน</li>
-          <li className="row"><Icon name="calendar" color="#fff" />ปฏิทินแยกสีตามหมวด เข้ม–อ่อนตามความสำคัญ</li>
-          <li className="row"><Icon name="trend" color="#fff" />คาดการณ์เงินเก็บของตัวเอง 12 เดือน</li>
+        <h1 style={{ fontSize: 'clamp(30px,4.6vw,42px)', lineHeight: 1.3, maxWidth: 520 }}>เรื่องบ้าน เรื่องเงิน<br />จดไว้ที่เดียว ทุกคนเห็นตรงกัน</h1>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 14, fontSize: 17 }}>
+          <li className="row"><Icon name="wallet" color="#F2B441" size={26} />จดค่าใช้จ่าย หารเงิน รู้ว่าใครจ่ายแล้ว</li>
+          <li className="row"><Icon name="bell" color="#F2B441" size={26} />เตือนนัดล้างแอร์ ฉีดวัคซีนน้องหมา</li>
+          <li className="row"><Icon name="trend" color="#F2B441" size={26} />ดูว่าเงินเก็บจะเหลือเท่าไรในปีหน้า</li>
         </ul>
       </section>
-      <section style={{ flex: '1 1 420px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 20px' }}>
-        <div className="card stack" style={{ width: '100%', maxWidth: 440, padding: 32, borderRadius: 20, gap: 14 }}>
-          <h2 style={{ fontSize: 26 }}>เข้าสู่ระบบ</h2>
-          <button className="btn" style={{ minHeight: 50 }} onClick={() => oauth('google')}><span style={{ width: 22, height: 22, borderRadius: '50%', background: '#EA4335', color: '#fff', fontWeight: 700, fontSize: 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>G</span>ดำเนินการต่อด้วย Google</button>
-          <button className="btn" style={{ minHeight: 50, background: '#1877F2', borderColor: '#1877F2', color: '#fff' }} onClick={() => oauth('facebook')}><span style={{ width: 22, height: 22, borderRadius: '50%', background: '#fff', color: '#1877F2', fontWeight: 700, fontSize: 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>f</span>ดำเนินการต่อด้วย Facebook</button>
-          <div className="row sub"><span style={{ flex: 1, height: 1, background: 'var(--border)' }} />หรือใช้อีเมล<span style={{ flex: 1, height: 1, background: 'var(--border)' }} /></div>
+      <section style={{ flex: '1 1 420px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 16px' }}>
+        <div className="card stack" style={{ width: '100%', maxWidth: 460, padding: 28, borderRadius: 24, gap: 18 }}>
+          <div className="row wrap" style={{ justifyContent: 'space-between' }}><h2 style={{ fontSize: 26 }}>เข้าสู่ระบบ</h2><TextSizeControl compact /></div>
+          <div className="stack" style={{ gap: 8 }}>
+            <Step n={1} on={!sent} done={sent}>ใส่อีเมลของคุณ</Step>
+            <Step n={2} on={sent}>เปิดอีเมล แล้วกดปุ่มในอีเมล หรือพิมพ์รหัส 6 ตัว</Step>
+          </div>
           {sent ? (
-            <div className="stack" style={{ gap: 10 }}>
-              <div style={{ background: 'var(--primary-soft)', color: 'var(--primary)', borderRadius: 12, padding: 14, fontSize: 14 }}>ส่งอีเมลไปที่ <b>{email}</b> แล้ว กดปุ่ม/ลิงก์ "Sign in" ในอีเมล หรือกรอกรหัสจากอีเมลด้านล่าง (ใช้ได้ครั้งเดียว ภายใน 1 ชั่วโมง)</div>
-              <form onSubmit={verify} className="row">
-                <input aria-label="รหัสจากอีเมล" inputMode="numeric" autoComplete="one-time-code" placeholder="รหัสจากอีเมล" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 10))} style={{ letterSpacing: 4, fontSize: 18, fontWeight: 700 }} />
-                <button className="btn pr" style={{ minHeight: 44 }} disabled={busy || code.length < 6}>เข้าสู่ระบบ</button>
+            <div className="stack" style={{ gap: 14 }}>
+              <Say mood="cheer" size={64}><span style={{ fontSize: 16 }}>ส่งอีเมลไปที่ <b>{email}</b> แล้ว! เปิดแอปอีเมลดูได้เลย (ถ้าไม่เจอ ลองดูในกล่อง "จดหมายขยะ")</span></Say>
+              <form onSubmit={verify} className="stack" style={{ gap: 10 }}>
+                <label className="field">รหัสจากอีเมล (ตัวเลข 6 ตัว)
+                  <input inputMode="numeric" autoComplete="one-time-code" placeholder="• • • • • •" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 10))} style={{ letterSpacing: 10, fontSize: 26, fontWeight: 700, textAlign: 'center', minHeight: 64 }} />
+                </label>
+                <button className="btn pr lg" disabled={busy || code.length < 6}>{busy ? 'กำลังตรวจ…' : 'เข้าสู่ระบบ'}</button>
               </form>
-              <button type="button" className="btn ghost sm" onClick={() => { setSent(false); setCode(''); }}>ส่งใหม่ / เปลี่ยนอีเมล</button>
+              <button type="button" className="btn" onClick={() => { setSent(false); setCode(''); }}><Icon name="left" size={18} />ส่งอีเมลใหม่ / เปลี่ยนอีเมล</button>
             </div>
           ) : (
-            <form onSubmit={magic} className="stack" style={{ gap: 10 }}>
-              <label className="field">อีเมล<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label>
-              <button className="btn pr" style={{ minHeight: 46 }} disabled={busy}>{busy ? 'กำลังส่ง…' : 'ส่งลิงก์/รหัสเข้าสู่ระบบทางอีเมล'}</button>
+            <form onSubmit={magic} className="stack" style={{ gap: 12 }}>
+              <label className="field">อีเมล<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="เช่น somchai@gmail.com" /></label>
+              <button className="btn pr lg" disabled={busy}><Icon name="send" size={20} />{busy ? 'กำลังส่ง…' : 'ส่งอีเมลเข้าสู่ระบบ'}</button>
+              <p className="sub" style={{ textAlign: 'center', fontSize: 14 }}>ไม่ต้องจำรหัสผ่าน เราจะส่งปุ่มเข้าสู่ระบบไปที่อีเมลให้ทุกครั้ง</p>
             </form>
           )}
-          {err && <p className="err">{err}</p>}
-          <p className="sub" style={{ textAlign: 'center' }}>ไม่ต้องตั้งรหัสผ่าน · การเข้าสู่ระบบถือว่ายอมรับเงื่อนไขการใช้งาน</p>
+          {social && !sent && (<>
+            <div className="row sub"><span style={{ flex: 1, height: 1, background: 'var(--border)' }} />หรือ<span style={{ flex: 1, height: 1, background: 'var(--border)' }} /></div>
+            {providers.google && <button className="btn lg" onClick={() => oauth('google')}><span style={{ width: 24, height: 24, borderRadius: '50%', background: '#EA4335', color: '#fff', fontWeight: 700, fontSize: 14, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>G</span>เข้าด้วยบัญชี Google</button>}
+            {providers.facebook && <button className="btn lg" style={{ background: '#1877F2', borderColor: '#1877F2', color: '#fff' }} onClick={() => oauth('facebook')}><span style={{ width: 24, height: 24, borderRadius: '50%', background: '#fff', color: '#1877F2', fontWeight: 700, fontSize: 14, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>f</span>เข้าด้วย Facebook</button>}
+          </>)}
+          {err && <p className="err" role="alert">{err}</p>}
         </div>
       </section>
     </div>

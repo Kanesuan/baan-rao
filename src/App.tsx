@@ -16,6 +16,11 @@ import { PetsPage } from './pages/Pets';
 import { AssetsPage } from './pages/Assets';
 import { CashflowPage } from './pages/Cashflow';
 import { MembersPage } from './pages/Members';
+import { DialogProvider } from './components/dialog';
+import { Mascot } from './components/Mascot';
+import { applyTextSize } from './lib/prefs';
+
+applyTextSize();
 
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -32,11 +37,8 @@ export function App() {
     if (dirty && session !== undefined) window.history.replaceState(null, '', window.location.pathname);
   }, [session]);
 
-  if (session === undefined) return <div style={{ padding: 40 }} className="m">กำลังโหลด…</div>;
-  if (!session) return <AuthPage />;
-  if (!house) return <HouseSelect session={session} onPick={(h) => { localStorage.setItem('hm_house', h.id); setHouse(h); }} />;
-
-  return (
+  if (session === undefined) return <div style={{ minHeight: '80vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12 }}><Mascot size={110} bob /><p className="m" style={{ fontSize: 18 }}>กำลังเปิดบ้าน…</p></div>;
+  return <DialogProvider>{!session ? <AuthPage /> : !house ? <HouseSelect session={session} onPick={(h) => { localStorage.setItem('hm_house', h.id); setHouse(h); }} /> : (
     <HouseProvider key={house.id} session={session} house={house} onSwitch={() => { localStorage.removeItem('hm_house'); setHouse(null); }}>
       <HashRouter>
         <Routes>
@@ -59,5 +61,5 @@ export function App() {
         </Routes>
       </HashRouter>
     </HouseProvider>
-  );
+  )}</DialogProvider>;
 }

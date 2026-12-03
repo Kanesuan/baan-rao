@@ -1,7 +1,7 @@
 import type { Expense, Share } from './types';
 import { addMonths, parseISO } from './format';
 
-export const KIND_LABEL: Record<Expense['kind'], string> = { general: 'ทั่วไป', recurring: 'ประจำ', installment: 'ผ่อน' };
+export const KIND_LABEL: Record<Expense['kind'], string> = { general: 'จ่ายครั้งเดียว', recurring: 'จ่ายทุกเดือน', installment: 'ผ่อนเป็นงวด' };
 
 /** Recurring and installment items are a series of rounds (one row per round). Latest round per series. */
 export function latestRounds(expenses: Expense[]): Expense[] {

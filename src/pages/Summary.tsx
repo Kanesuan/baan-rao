@@ -21,7 +21,7 @@ export function SummaryPage() {
   const conic = byCat.map(([, v], i) => { const s = acc; acc += (v / (total || 1)) * 100; return `${COLORS[i % COLORS.length]} ${s}% ${acc}%`; }).join(',');
 
   const months = Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); return d; });
-  const mData = months.map((d) => { const k = d.toISOString().slice(0, 7); const ex = expenses.filter((e) => e.due_date.startsWith(k)); return { d, rec: ex.filter((e) => e.kind === 'recurring').reduce((t, e) => t + Number(e.amount), 0), gen: ex.filter((e) => e.kind === 'general').reduce((t, e) => t + Number(e.amount), 0) }; });
+  const mData = months.map((d) => { const k = d.toISOString().slice(0, 7); const ex = expenses.filter((e) => e.due_date.startsWith(k)); return { d, rec: ex.filter((e) => e.kind !== 'general').reduce((t, e) => t + Number(e.amount), 0), gen: ex.filter((e) => e.kind === 'general').reduce((t, e) => t + Number(e.amount), 0) }; });
   const maxM = Math.max(1, ...mData.map((m) => m.rec + m.gen));
 
   const exMap = Object.fromEntries(expenses.map((e) => [e.id, e]));
@@ -32,7 +32,7 @@ export function SummaryPage() {
   const transfers = Object.entries(net).filter(([, v]) => Math.abs(v) > 0.5).map(([k, v]) => { const [a, b] = k.split('|'); return v > 0 ? { from: a, to: b, amt: v } : { from: b, to: a, amt: -v }; });
 
   return (
-    <Page title="สรุปรายจ่าย" sub="ภาพรวมการใช้เงินของบ้าน และใครต้องโอนให้ใคร">
+    <Page title="สรุปรายจ่ายบ้าน" sub="บ้านใช้เงินไปกับอะไร เท่าไร และใครต้องโอนให้ใคร" help={<>หน้านี้ <b>ดูอย่างเดียว</b> ไม่ต้องกรอกอะไร ตัวเลขมาจากหน้า "ค่าใช้จ่าย"<br />เลือกช่วงเวลาด้านบน · ด้านล่างสุดบอกว่า <b>ใครต้องโอนให้ใคร</b> (หักลบกันให้แล้ว)</>}>
       <div className="seg" role="group" aria-label="ช่วงเวลา" style={{ alignSelf: 'flex-start' }}>
         {[[1, 'เดือนนี้'], [3, '3 เดือน'], [6, '6 เดือน'], [12, '12 เดือน']].map(([n, l]) => <button key={n} aria-pressed={range === n} onClick={() => setRange(n as number)}>{l}</button>)}
       </div>
@@ -44,7 +44,7 @@ export function SummaryPage() {
               <div role="img" aria-label={`รวม ${money(total)}`} style={{ width: 170, height: 170, borderRadius: '50%', background: `conic-gradient(${conic})`, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
                 <div style={{ width: 112, height: 112, borderRadius: '50%', background: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}><span className="sub">รวม</span><b>{money(total)}</b></div>
               </div>
-              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8, flex: 1, minWidth: 180, fontSize: 13 }}>
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8, flex: 1, minWidth: 180, fontSize: 15 }}>
                 {byCat.map(([c, v], i) => <li key={c} className="row" style={{ gap: 8 }}><span style={{ width: 10, height: 10, borderRadius: '50%', background: COLORS[i % COLORS.length] }} /><span className="grow">{c}</span><b>{money(v)}</b></li>)}
               </ul>
             </div>
@@ -52,7 +52,7 @@ export function SummaryPage() {
         </section>
         <section className="card stack" style={{ flex: '999 1 440px' }}>
           <h2 className="ttl">6 เดือนล่าสุด</h2>
-          <div className="row sub" style={{ gap: 16 }}><span className="row" style={{ gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: '#1E5B4F' }} />ประจำ</span><span className="row" style={{ gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: '#9CC5B9' }} />ทั่วไป</span></div>
+          <div className="row sub" style={{ gap: 16 }}><span className="row" style={{ gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: '#1E5B4F' }} />จ่ายทุกเดือน + ผ่อน</span><span className="row" style={{ gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: '#9CC5B9' }} />จ่ายครั้งเดียว</span></div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,minmax(0,1fr))', gap: 12, alignItems: 'end', height: 220 }}>
             {mData.map((m, i) => (
               <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
@@ -66,20 +66,22 @@ export function SummaryPage() {
         </section>
       </div>
       <div className="row wrap" style={{ alignItems: 'flex-start', gap: 16 }}>
-        <section className="card" style={{ flex: '999 1 480px', padding: '20px 0 0' }}>
-          <h2 className="ttl" style={{ padding: '0 20px 12px' }}>แยกตามสมาชิก (ทุกรายการ)</h2>
-          <div className="tw"><table className="tbl" style={{ minWidth: 480 }}>
-            <thead><tr><th>สมาชิก</th><th style={{ textAlign: 'right' }}>ส่วนที่ต้องจ่าย</th><th style={{ textAlign: 'right' }}>จ่ายแล้ว</th><th style={{ textAlign: 'right' }}>คงค้าง</th></tr></thead>
-            <tbody>{per.map(({ m, owe, paid, left }) => <tr key={m.user_id}><td><span className="row" style={{ gap: 10 }}><Avatar id={m.user_id} name={m.display_name} size={30} />{m.display_name}</span></td><td style={{ textAlign: 'right' }}>{money(owe)}</td><td style={{ textAlign: 'right' }}>{money(paid)}</td><td style={{ textAlign: 'right', fontWeight: 700, color: left > 0 ? '#C2392F' : '#237A47' }}>{money(left)}</td></tr>)}</tbody>
-          </table></div>
+        <section className="card stack" style={{ flex: '999 1 480px', gap: 10 }}>
+          <h2 className="ttl">แต่ละคนรับผิดชอบเท่าไร (ทั้งหมด)</h2>
+          {per.map(({ m, owe, paid, left }) => (
+            <div key={m.user_id} className="row wrap" style={{ gap: 12, padding: 12, borderRadius: 14, background: 'var(--bg)' }}>
+              <Avatar id={m.user_id} name={m.display_name} size={44} />
+              <div style={{ flex: '1 1 140px' }}><b style={{ fontSize: 17 }}>{m.display_name}</b><div className="sub">ส่วนของตัวเอง {money(owe)} · จ่ายแล้ว {money(paid)}</div></div>
+              <div style={{ textAlign: 'right' }}><div className="sub">ยังค้าง</div><b style={{ fontSize: 20, color: left > 0.5 ? 'var(--danger)' : 'var(--ok)' }}>{left > 0.5 ? money(left) : 'ไม่ค้าง'}</b></div>
+            </div>))}
         </section>
         <section className="card stack" style={{ flex: '1 1 320px', gap: 12 }}>
           <h2 className="ttl">ใครต้องโอนให้ใคร</h2>
           <p className="sub">หักลบยอดค้างระหว่างกันให้อัตโนมัติ</p>
-          {transfers.length === 0 ? <p className="m" style={{ fontSize: 14 }}>ไม่มียอดค้าง 🎉</p> : transfers.map((t, i) => (
+          {transfers.length === 0 ? <p className="m">ไม่มีใครค้างใคร เรียบร้อยดี</p> : transfers.map((t, i) => (
             <div key={i} className="row" style={{ gap: 10, padding: 12, borderRadius: 12, background: 'var(--bg)' }}>
               <Avatar id={t.from} name={nameOf(t.from)} size={30} /><span className="m">→</span><Avatar id={t.to} name={nameOf(t.to)} size={30} />
-              <div className="grow"><b>{money(t.amt)}</b><div className="sub">{nameOf(t.from)} → {nameOf(t.to)}</div></div>
+              <div className="grow"><b style={{ fontSize: 16 }}>{nameOf(t.from)} ต้องโอนให้ {nameOf(t.to)}</b><div style={{ fontSize: 20, fontWeight: 700 }}>{money(t.amt)}</div></div>
             </div>
           ))}
         </section>
