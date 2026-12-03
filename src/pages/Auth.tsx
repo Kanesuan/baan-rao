@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase, errMsg, SUPABASE_URL, SUPABASE_KEY, urlAuthError } from '../lib/supabase';
 import { Icon, TextSizeControl } from '../components/ui';
 import { Mascot, Say } from '../components/Mascot';
+import { InstallButton } from '../components/Install';
 
 const redirectTo = () => window.location.origin + window.location.pathname;
 
@@ -88,6 +89,7 @@ export function AuthPage() {
             {providers.facebook && <button className="btn lg" style={{ background: '#1877F2', borderColor: '#1877F2', color: '#fff' }} onClick={() => oauth('facebook')}><span style={{ width: 24, height: 24, borderRadius: '50%', background: '#fff', color: '#1877F2', fontWeight: 700, fontSize: 14, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>f</span>เข้าด้วย Facebook</button>}
           </>)}
           {err && <p className="err" role="alert">{err}</p>}
+          <div className="row wrap" style={{ justifyContent: 'center', borderTop: '1px solid var(--border)', paddingTop: 14 }}><InstallButton className="btn ghost" label="ติดตั้งบ้านเราบนหน้าจอโทรศัพท์" /></div>
         </div>
       </section>
     </div>

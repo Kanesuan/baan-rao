@@ -7,6 +7,7 @@ import type { Expense, Item, Share } from '../lib/types';
 import { Icon, IconBox, PriBadge } from '../components/ui';
 import { Say } from '../components/Mascot';
 import { PayCards, usePayLists } from '../components/PayCards';
+import { InstallBanner } from '../components/Install';
 
 const QUICK = [
   { to: '/expenses?add=1', icon: 'wallet', label: 'จดรายจ่าย', color: '#D9653B' },
@@ -46,6 +47,7 @@ export function Dashboard() {
         </Say>
       </header>
 
+      <InstallBanner />
       <section className="stack" style={{ gap: 10 }}>
         <h2 className="ttl" style={{ fontSize: 21 }}>สิ่งที่ต้องทำ</h2>
         <PayCards expenses={expenses} shares={shares} onDone={() => Promise.all([reloadEx(), reloadSh()])} limit={6} />

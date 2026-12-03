@@ -4,6 +4,8 @@ import { Icon, IconBox, Avatar, TextSizeControl } from './ui';
 import { Mascot } from './Mascot';
 import { useDialog } from './dialog';
 import { supabase } from '../lib/supabase';
+import { InstallButton } from './Install';
+import { isStandalone } from '../lib/pwa';
 
 type NavItem = { to: string; icon: string; label: string; desc: string; color: string };
 export const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
@@ -56,6 +58,7 @@ export function Layout() {
           <div className="sub" style={{ fontWeight: 600 }}>ขนาดตัวอักษร</div>
           <TextSizeControl compact />
         </div>
+        <div style={{ marginTop: 8 }}><InstallButton className="btn sm block" label="ติดตั้งเป็นแอป" /></div>
         <div className="row" style={{ padding: 12, marginTop: 8, borderRadius: 14, background: 'var(--bg)', gap: 10 }}>
           <Avatar id={userId} name={me.display_name} size={36} />
           <div className="grow" style={{ minWidth: 0 }}><div style={{ fontSize: 15, fontWeight: 600 }}>{me.display_name}</div><div className="sub" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{session.user.email}</div></div>
@@ -97,6 +100,11 @@ export function MorePage() {
           </div>
         </section>
       ))}
+      {!isStandalone() && <section className="card stack" style={{ gap: 12, background: 'var(--primary-soft)', borderColor: '#BBD9CF' }}>
+        <h2 className="ttl" style={{ fontSize: 18 }}>ใช้เหมือนแอปบนโทรศัพท์</h2>
+        <p className="m">ใส่ไอคอนบ้านเราไว้บนหน้าจอ เปิดเต็มจอ ไม่มีแถบเว็บ</p>
+        <InstallButton className="btn pr lg" />
+      </section>}
       <section className="card stack" style={{ gap: 14 }}>
         <h2 className="ttl" style={{ fontSize: 18 }}>ตัวหนังสือเล็กไปไหม?</h2>
         <p className="m">เลือกขนาดที่อ่านสบายตา ระบบจะจำไว้ในเครื่องนี้</p>

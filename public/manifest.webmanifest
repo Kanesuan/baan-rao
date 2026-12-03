@@ -1,0 +1,22 @@
+{
+  "name": "บ้านเรา · สมุดบ้านของทุกคนในครอบครัว",
+  "short_name": "บ้านเรา",
+  "description": "จดค่าใช้จ่าย หารเงิน นัดซ่อม งานบ้าน สัตว์เลี้ยง และเงินเก็บของครอบครัว",
+  "lang": "th",
+  "id": "/baan-rao/",
+  "start_url": "/baan-rao/",
+  "scope": "/baan-rao/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF7EF",
+  "theme_color": "#FBF7EF",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "จดรายจ่าย", "url": "/baan-rao/#/expenses?add=1", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "ปฏิทิน", "url": "/baan-rao/#/calendar", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}
