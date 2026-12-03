@@ -17,6 +17,7 @@ import { AssetsPage } from './pages/Assets';
 import { CashflowPage } from './pages/Cashflow';
 import { MembersPage } from './pages/Members';
 import { DialogProvider } from './components/dialog';
+import { PinGate } from './components/Pin';
 import { Mascot } from './components/Mascot';
 import { applyTextSize } from './lib/prefs';
 
@@ -38,7 +39,7 @@ export function App() {
   }, [session]);
 
   if (session === undefined) return <div style={{ minHeight: '80vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12 }}><Mascot size={110} bob /><p className="m" style={{ fontSize: 18 }}>กำลังเปิดบ้าน…</p></div>;
-  return <DialogProvider>{!session ? <AuthPage /> : !house ? <HouseSelect session={session} onPick={(h) => { localStorage.setItem('hm_house', h.id); setHouse(h); }} /> : (
+  return <DialogProvider>{session && <PinGate key={session.user.id} session={session} />}{!session ? <AuthPage /> : !house ? <HouseSelect session={session} onPick={(h) => { localStorage.setItem('hm_house', h.id); setHouse(h); }} /> : (
     <HouseProvider key={house.id} session={session} house={house} onSwitch={() => { localStorage.removeItem('hm_house'); setHouse(null); }}>
       <HashRouter>
         <Routes>

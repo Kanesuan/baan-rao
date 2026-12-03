@@ -5,6 +5,7 @@ import { Mascot } from './Mascot';
 import { useDialog } from './dialog';
 import { supabase } from '../lib/supabase';
 import { InstallButton } from './Install';
+import { ChangePinButton } from './Pin';
 import { isStandalone } from '../lib/pwa';
 
 type NavItem = { to: string; icon: string; label: string; desc: string; color: string };
@@ -114,6 +115,7 @@ export function MorePage() {
         <div className="m">ตอนนี้อยู่ที่ <b style={{ color: 'var(--text)' }}>{house.name}</b> ในชื่อ <b style={{ color: 'var(--text)' }}>{me.display_name}</b></div>
         <div className="row wrap">
           <button className="btn grow" onClick={switchHouse}><Icon name="home" size={20} />เปลี่ยนไปบ้านอื่น</button>
+          <ChangePinButton className="btn grow" />
           <button className="btn danger grow" onClick={signOut}><Icon name="logout" size={20} />ออกจากระบบ</button>
         </div>
       </section>

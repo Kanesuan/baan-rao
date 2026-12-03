@@ -3,6 +3,7 @@ import { useHouse } from '../lib/house';
 import { supabase, errMsg } from '../lib/supabase';
 import { Avatar, Icon, Page, Switch } from '../components/ui';
 import { useDialog } from '../components/dialog';
+import { ChangePinButton } from '../components/Pin';
 
 const RULES: [string, string, string][] = [
   ['due', 'ค่าใช้จ่ายใกล้ครบกำหนด', 'ล่วงหน้า 3 วัน · ถึงคนที่หาร'],
@@ -72,7 +73,7 @@ export function MembersPage() {
             <h2 className="ttl">โปรไฟล์ของฉัน</h2>
             <label className="field">ชื่อที่คนในบ้านเห็น<span className="hint">พิมพ์แล้วแตะที่อื่น ระบบบันทึกให้เอง</span><input defaultValue={me?.display_name} onBlur={(e) => { if (e.target.value.trim() && e.target.value !== me?.display_name) void run(supabase.from('hm_members').update({ display_name: e.target.value.trim() }).eq('house_id', house.id).eq('user_id', userId), 'บันทึกชื่อแล้ว'); }} /></label>
             <label className="field">เบอร์มือถือสำหรับ SMS<input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={() => void run(supabase.from('hm_profiles').upsert({ id: userId, phone, display_name: me?.display_name ?? '' }), 'บันทึกเบอร์แล้ว')} placeholder="08x-xxx-xxxx" /></label>
-            <p className="sub">เข้าสู่ระบบด้วย {session.user.email}</p>
+            <div className="row wrap" style={{ gap: 8 }}><p className="sub grow">เข้าสู่ระบบด้วย {session.user.email} + PIN</p><ChangePinButton className="btn sm" /></div>
           </section>
           <section className="card stack" style={{ gap: 2 }}>
             <h2 className="ttl">แจ้งเตือนผ่าน SMS</h2>
