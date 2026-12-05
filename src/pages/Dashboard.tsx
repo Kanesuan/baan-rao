@@ -25,14 +25,14 @@ export function Dashboard() {
   const today = todayISO();
   useEffect(() => { void loadEvents(house.id, today, addDays(today, 7)).then(setEvents); }, [house.id, today]);
 
-  const { iOwe, toConfirm } = usePayLists(expenses, shares);
+  const { iOwe, toConfirm, myDue } = usePayLists(expenses, shares);
   const month = today.slice(0, 7);
   const monthEx = expenses.filter((e) => e.due_date.startsWith(month));
   const monthTotal = monthEx.reduce((t, e) => t + Number(e.amount), 0);
   const careDue = items.filter((i) => i.module !== 'plan' && i.next_due && i.next_due <= addDays(today, 7));
   const hour = new Date().getHours();
   const hi = hour < 12 ? 'สวัสดีตอนเช้า' : hour < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
-  const todo = toConfirm.length + iOwe.length + careDue.length;
+  const todo = toConfirm.length + iOwe.length + myDue.length + careDue.length;
   const sumOwe = iOwe.reduce((t, s) => t + Number(s.amount), 0);
 
   return (

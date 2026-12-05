@@ -23,7 +23,7 @@ const KIND_CHOICES = [
 ];
 
 export function ExpensesPage() {
-  const { userId, nameOf, toast } = useHouse();
+  const { userId, nameOf, toast, active } = useHouse();
   const dialog = useDialog();
   const [expenses, reloadEx] = useRows<Expense>('hm_expenses', { order: 'due_date', asc: false });
   const [shares, reloadSh] = useRows<Share>('hm_expense_shares');
@@ -69,10 +69,16 @@ export function ExpensesPage() {
   }
 
   const STATUS_WORD = { paid: ['#DDF3E5', '#1F6B3D', 'จ่ายแล้ว'], waiting: ['#FDEFD9', '#7E4D06', 'รอยืนยัน'], unpaid: ['#FDE3E1', '#A62E25', 'ยังไม่จ่าย'] } as const;
-  const shareChips = (e: Expense) => (byExp[e.id] ?? []).map((s) => { const w = STATUS_WORD[s.status]; return (
-    <span key={s.id} className="row" style={{ gap: 6, padding: '3px 12px 3px 3px', borderRadius: 999, background: w[0], color: w[1], fontSize: 14, fontWeight: 600 }}>
-      <Avatar id={s.user_id} name={nameOf(s.user_id)} size={26} />{s.user_id === userId ? 'คุณ' : nameOf(s.user_id)} {money(s.amount)} · {s.user_id === e.paid_by ? 'จ่ายไปก่อน' : w[2]}
-    </span>); });
+  async function undoOwn(s: Share) {
+    if (!(await dialog.confirm({ title: 'เปลี่ยนเป็น "ยังไม่จ่าย"?', message: 'ใช้เมื่อกด "จ่ายแล้ว" ผิด', ok: 'ใช่ ยังไม่ได้จ่าย' }))) return;
+    const { error } = await supabase.rpc('hm_set_own_share', { p_share: s.id, p_paid: false });
+    if (error) toast(errMsg(error)); else { toast('เปลี่ยนเป็น "ยังไม่จ่าย" แล้ว'); await reloadSh(); }
+  }
+  const shareChips = (e: Expense) => (byExp[e.id] ?? []).map((s) => { const w = STATUS_WORD[s.status]; const style = { gap: 6, padding: '3px 12px 3px 3px', borderRadius: 999, background: w[0], color: w[1], fontSize: 14, fontWeight: 600, border: 0, font: 'inherit', cursor: 'pointer' } as const;
+    const inner = <><Avatar id={s.user_id} name={nameOf(s.user_id)} size={26} />{s.user_id === userId ? 'คุณ' : nameOf(s.user_id)} {money(s.amount)} · {e.paid_by && s.user_id === e.paid_by ? 'จ่ายไปก่อน' : w[2]}</>;
+    return !e.paid_by && s.user_id === userId && s.status === 'paid'
+      ? <button key={s.id} className="row" style={style} onClick={() => undoOwn(s)} title="แตะถ้ากดผิด">{inner}</button>
+      : <span key={s.id} className="row" style={{ ...style, cursor: 'default' }}>{inner}</span>; });
 
   return (
     <Page title="ค่าใช้จ่าย" sub="จดทุกอย่างที่ต้องจ่าย ทั้งของบ้านและของตัวเอง"
@@ -120,7 +126,7 @@ export function ExpensesPage() {
                       {e.priority !== 'P2' && <PriBadge p={e.priority} />}
                     </div>
                     <p className="m" style={{ fontSize: 15, marginTop: 6 }}>
-                      ครบกำหนด {thShort(e.due_date)}{e.kind === 'recurring' && e.recur_day ? ` (ทุกวันที่ ${e.recur_day})` : ''}{e.scope === 'house' ? ` · ${e.paid_by === userId ? 'คุณ' : nameOf(e.paid_by)}จ่ายไปก่อน` : ''}{e.store ? ` · ${e.store}` : ''}{e.note ? ` · ${e.note}` : ''}
+                      ครบกำหนด {thShort(e.due_date)}{e.kind === 'recurring' && e.recur_day ? ` (ทุกวันที่ ${e.recur_day})` : ''}{e.scope === 'house' ? (e.paid_by ? ` · ${e.paid_by === userId ? 'คุณ' : nameOf(e.paid_by)}จ่ายไปก่อน` : ' · ต่างคนต่างจ่ายส่วนของตัวเอง') : ''}{e.store ? ` · ${e.store}` : ''}{e.note ? ` · ${e.note}` : ''}
                     </p>
                     {e.kind === 'installment' && e.months && (
                       <div className="row" style={{ gap: 10, marginTop: 8, maxWidth: 460 }}>
@@ -147,22 +153,28 @@ export function ExpensesPage() {
           })}
         </section>
       )}
-      {scope === 'house' && <p className="sub" style={{ fontSize: 14 }}>เวลามีคนจ่ายไปก่อน: คนที่ต้องโอนกด <b>"ฉันโอนแล้ว"</b> → คนรับเงินกด <b>"ได้รับเงินแล้ว"</b> → เรียบร้อย</p>}
+      {scope === 'house' && <p className="sub" style={{ fontSize: 14 }}>เวลามีคนจ่ายไปก่อน: คนที่ต้องโอนกด <b>"ฉันโอนแล้ว"</b> → คนรับเงินกด <b>"ได้รับเงินแล้ว"</b> → เรียบร้อย · ถ้าต่างคนต่างจ่าย แต่ละคนกด <b>"ฉันจ่ายแล้ว"</b> เอง</p>}
       {adding && <AddExpense initialScope={scope} onClose={() => setAdding(false)} onSaved={reload} />}
-      {editing && <EntityForm title="แก้ไขรายจ่าย" initial={editing} onClose={() => setEditing(null)}
+      {editing && <EntityForm title="แก้ไขรายจ่าย" initial={{ ...editing, paid_by: editing.paid_by ?? '' }} onClose={() => setEditing(null)}
         fields={[
           { key: 'title', label: 'ชื่อรายการ', full: true, required: true },
           { key: 'amount', label: editing.kind === 'general' ? 'จำนวนเงิน (บาท)' : 'จำนวนเงินต่อรอบ/งวด (บาท)', type: 'number', required: true },
           { key: 'due_date', label: 'ครบกำหนดวันที่', type: 'date', required: true },
           { key: 'category', label: 'หมวด', type: 'select', options: EXP_CATS.map((c) => ({ value: c, label: c })) },
           { key: 'kind', label: 'แบบการจ่าย', type: 'select', options: KIND_CHOICES.map((k) => ({ value: k.value, label: k.label })) },
+          ...(editing.scope === 'house' ? [{ key: 'paid_by', label: 'จ่ายเงินกันแบบไหน', type: 'select' as const, full: true, options: [{ value: '', label: 'ต่างคนต่างจ่ายส่วนของตัวเอง' }, ...active.map((m) => ({ value: m.user_id, label: `${m.display_name} จ่ายไปก่อน แล้วคนอื่นโอนคืน` }))] }] : []),
           ...(editing.kind !== 'general' ? [{ key: 'recur_day', label: 'จ่ายทุกวันที่', type: 'number' as const, hint: 'ตัวเลข 1–31' }] : []),
           ...(editing.kind === 'installment' ? [{ key: 'months', label: 'ผ่อนทั้งหมดกี่งวด', type: 'number' as const }, { key: 'round_no', label: 'รอบนี้คืองวดที่', type: 'number' as const }] : []),
           { key: 'priority', label: 'ความสำคัญ', type: 'priority', more: true },
           { key: 'store', label: 'ร้าน / ช่องทางจ่าย', more: true },
           { key: 'note', label: 'บันทึกเพิ่มเติม', type: 'textarea', more: true },
         ]}
-        onSubmit={async (v) => { must(await supabase.from('hm_expenses').update(v).eq('id', editing.id)); await reload(); }}
+        onSubmit={async (v) => {
+          if (editing.scope !== 'house') delete v.paid_by;
+          must(await supabase.from('hm_expenses').update(v).eq('id', editing.id));
+          if (editing.scope === 'house' && v.paid_by && v.paid_by !== editing.paid_by) must(await supabase.from('hm_expense_shares').update({ status: 'paid' }).eq('expense_id', editing.id).eq('user_id', v.paid_by));
+          await reload();
+        }}
         onDelete={async () => { must(await supabase.from('hm_expenses').delete().eq('id', editing.id)); await reload(); }} deleteLabel="ลบรายจ่ายนี้" />}
     </Page>
   );
@@ -173,6 +185,7 @@ export function AddExpense({ onClose, onSaved, initialScope = 'house', initialKi
   const { house, active, userId, toast } = useHouse();
   const [step, setStep] = useState(1);
   const [scope, setScope] = useState<Scope>(initialScope);
+  const [payMode, setPayMode] = useState<'front' | 'split'>(initialKind === 'general' ? 'front' : 'split');
   const [f, setF] = useState({ title: '', amount: '', total: '', months: '10', round_no: '1', store: '', kind: initialKind as Kind, category: '', due_date: todayISO(), recur_day: String(new Date().getDate()), priority: 'P2' as Priority, paid_by: userId, note: '' });
   const [who, setWho] = useState<Record<string, boolean>>(() => Object.fromEntries(active.map((m) => [m.user_id, true])));
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
@@ -193,7 +206,7 @@ export function AddExpense({ onClose, onSaved, initialScope = 'house', initialKi
     if (!sel.length) { setErr('เลือกคนรับผิดชอบอย่างน้อย 1 คน'); return; }
     setBusy(true); setErr('');
     try {
-      const payer = scope === 'personal' ? userId : f.paid_by;
+      const payer = scope === 'personal' ? userId : payMode === 'split' ? null : f.paid_by;
       const ex = must(await supabase.from('hm_expenses').insert({
         house_id: house.id, scope, title: f.title.trim(), amount: amt, kind: f.kind, category: inst ? 'ผ่อนชำระ' : f.category, due_date: f.due_date,
         recur_day: f.kind === 'general' ? null : Number(f.recur_day), months: inst ? Number(f.months) : null, round_no: inst ? Number(f.round_no) : null,
@@ -207,6 +220,7 @@ export function AddExpense({ onClose, onSaved, initialScope = 'house', initialKi
   const summary = scope === 'personal' ? `${f.title || 'รายการนี้'} ${money(amt)} · คุณจ่ายเองคนเดียว · เห็นแค่คุณ`
     : sel.length === 0 ? 'ยังไม่ได้เลือกคนรับผิดชอบ'
       : sel.length === 1 ? `${nm(sel[0].user_id)}รับผิดชอบคนเดียว ${money(amt)}`
+        : payMode === 'split' ? `ต่างคนต่างจ่าย คนละ ${money(each)} (รวม ${money(amt)}) · ถึงกำหนดแล้วแต่ละคนกด "ฉันจ่ายแล้ว" เอง ไม่ต้องโอนให้กัน`
         : `${nm(f.paid_by)}จ่ายไปก่อน ${money(amt)} แล้วหาร ${sel.length} คน คนละ ${money(each)}${sel.some((m) => m.user_id !== f.paid_by) ? ` · คนอื่นโอนคืนให้${nm(f.paid_by)}` : ''}`;
 
   return (
@@ -218,7 +232,7 @@ export function AddExpense({ onClose, onSaved, initialScope = 'house', initialKi
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(118px, 1fr))', gap: 8 }} role="radiogroup" aria-label="หมวด">
             {EXP_CATS.map((c) => { const [ic, col] = CAT_ICON[c]; return (
               <button type="button" key={c} role="radio" aria-checked={f.category === c} className="choice" style={{ alignItems: 'center', textAlign: 'center', fontSize: 15, padding: 10 }}
-                onClick={() => { setF((p) => ({ ...p, category: c, kind: c === 'ผ่อนชำระ' ? 'installment' : p.kind === 'installment' ? 'general' : p.kind })); setErr(''); }}>
+                onClick={() => { const k: Kind = c === 'ผ่อนชำระ' ? 'installment' : f.kind === 'installment' ? 'general' : f.kind; setF((p) => ({ ...p, category: c, kind: k })); setPayMode(k === 'general' ? 'front' : 'split'); setErr(''); }}>
                 <IconBox name={ic} color={col} size={40} />{c}
               </button>); })}
           </div>
@@ -228,7 +242,7 @@ export function AddExpense({ onClose, onSaved, initialScope = 'house', initialKi
           </label>
           <div className="stack" style={{ gap: 8 }}>
             <b style={{ fontSize: 15 }}>จ่ายแบบไหน?</b>
-            <Choices value={f.kind} onChange={(k) => set('kind', k)} options={KIND_CHOICES} label="แบบการจ่าย" />
+            <Choices value={f.kind} onChange={(k) => { set('kind', k); setPayMode(k === 'general' ? 'front' : 'split'); }} options={KIND_CHOICES} label="แบบการจ่าย" />
           </div>
         </>)}
 
@@ -260,14 +274,21 @@ export function AddExpense({ onClose, onSaved, initialScope = 'house', initialKi
             { value: 'personal', label: 'ของฉันคนเดียว', desc: 'เห็นแค่คุณ', icon: 'lock', color: '#7A4FD6' },
           ]} />
           {scope === 'house' && (<>
-            <fieldset style={{ border: 0, padding: 0, margin: 0 }} className="stack">
+            <div className="stack" style={{ gap: 8 }}>
+              <b style={{ fontSize: 15 }}>จ่ายเงินกันแบบไหน?</b>
+              <Choices value={payMode} onChange={setPayMode} columns={2} label="จ่ายเงินกันแบบไหน" options={[
+                { value: 'split', label: 'ต่างคนต่างจ่าย', desc: 'แต่ละคนจ่ายส่วนของตัวเอง เช่น โอนเข้าบัญชีกลาง', icon: 'users', color: '#1E5B4F' },
+                { value: 'front', label: 'มีคนจ่ายไปก่อน', desc: 'แล้วคนอื่นโอนคืนให้คนนั้น', icon: 'send', color: '#D9653B' },
+              ]} />
+            </div>
+            {payMode === 'front' && <fieldset style={{ border: 0, padding: 0, margin: 0 }} className="stack">
               <legend style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>ใครเป็นคนจ่ายเงินไปก่อน?</legend>
               <div className="row wrap" style={{ gap: 8 }} role="radiogroup">
                 {active.map((m) => <button type="button" key={m.user_id} role="radio" aria-checked={f.paid_by === m.user_id} className="choice" style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, padding: '8px 14px' }} onClick={() => set('paid_by', m.user_id)}><Avatar id={m.user_id} name={m.display_name} size={34} />{m.user_id === userId ? `${m.display_name} (คุณ)` : m.display_name}</button>)}
               </div>
-            </fieldset>
+            </fieldset>}
             <fieldset style={{ border: 0, padding: 0, margin: 0 }} className="stack">
-              <legend style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>หารกับใครบ้าง?</legend>
+              <legend style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{payMode === 'split' ? 'ใครต้องจ่ายบ้าง?' : 'หารกับใครบ้าง?'}</legend>
               <p className="sub" style={{ marginBottom: 8 }}>แตะชื่อเพื่อเลือก/ไม่เลือก (มีเครื่องหมายถูก = ร่วมจ่าย)</p>
               <div className="row wrap" style={{ gap: 8 }}>
                 {active.map((m) => <button type="button" key={m.user_id} role="checkbox" aria-checked={!!who[m.user_id]} className="choice" style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, padding: '8px 14px' }} onClick={() => setWho({ ...who, [m.user_id]: !who[m.user_id] })}>
