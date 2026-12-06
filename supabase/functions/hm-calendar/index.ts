@@ -39,12 +39,14 @@ Deno.serve(async (req) => {
 
   const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
   const since = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
-  const [house, ex, items, recs, pets] = await Promise.all([
+  const [house, ex, items, recs, pets, loans] = await Promise.all([
     db.from('hm_houses').select('name').eq('id', tok.house_id).single(),
     db.from('hm_expenses').select('*').eq('house_id', tok.house_id).or(`scope.eq.house,created_by.eq.${tok.user_id}`).gte('due_date', since),
     db.from('hm_items').select('*').eq('house_id', tok.house_id).not('next_due', 'is', null),
     db.from('hm_pet_records').select('*').eq('house_id', tok.house_id).not('follow_up_date', 'is', null).gte('follow_up_date', since),
     db.from('hm_pets').select('id,name').eq('house_id', tok.house_id),
+    db.from('hm_loans').select('*').eq('house_id', tok.house_id).eq('closed', false).not('due_on', 'is', null)
+      .or(`created_by.eq.${tok.user_id},lender_id.eq.${tok.user_id},borrower_id.eq.${tok.user_id}`),
   ]);
   const evs: Ev[] = [];
   // expenses: one-off rows as-is; monthly/installment = latest round, repeated monthly into the future
@@ -73,6 +75,12 @@ Deno.serve(async (req) => {
   const petName = Object.fromEntries((pets.data ?? []).map((p) => [p.id, p.name]));
   for (const r of recs.data ?? []) {
     evs.push({ uid: `pet-${r.id}`, date: r.follow_up_date, title: `🐾 ${petName[r.pet_id] ?? ''}: ${r.follow_up || `ติดตามผล ${r.symptom}`}`, desc: [r.place, r.doctor].filter(Boolean).join(' · '), url: `${APP}/pets` });
+  }
+  // loans with a pay-back date (only for the people in that loan)
+  const { data: mems } = await db.from('hm_members').select('user_id,display_name').eq('house_id', tok.house_id);
+  const nm = (id: string | null, name: string | null) => (id ? (id === tok.user_id ? 'คุณ' : mems?.find((m) => m.user_id === id)?.display_name ?? 'สมาชิก') : name ?? '');
+  for (const l of loans.data ?? []) {
+    evs.push({ uid: `loan-${l.id}`, date: l.due_on, title: `🤝 ${nm(l.borrower_id, l.borrower_name)} คืนเงิน${nm(l.lender_id, l.lender_name)} ฿${Number(l.amount).toLocaleString('en-US')}`, desc: l.title, url: `${APP}/loans` });
   }
   const st = stamp();
   const name = `บ้านเรา · ${house.data?.name ?? ''}`;

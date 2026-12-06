@@ -16,3 +16,5 @@ export interface Asset { id: string; house_id: string; name: string; category: s
 export interface CfItem { id: string; user_id: string; kind: 'income' | 'fixed' | 'oneoff'; name: string; amount: number; month: string | null; pay_day: number | null; note: string | null }
 export interface CfBudget { id: string; user_id: string; name: string; limit_amount: number; spent: number }
 export interface CfGoal { id: string; user_id: string; name: string; target: number; have: number; by_text: string | null }
+export interface Loan { id: string; house_id: string; created_by: string; kind: 'loan' | 'split'; group_id: string | null; title: string; lender_id: string | null; lender_name: string | null; borrower_id: string | null; borrower_name: string | null; amount: number; lent_on: string; due_on: string | null; note: string | null; closed: boolean; created_at: string }
+export interface LoanPayment { id: string; loan_id: string; house_id: string; created_by: string; amount: number; paid_on: string; note: string | null; status: 'waiting' | 'confirmed'; created_at: string }

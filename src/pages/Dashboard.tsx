@@ -8,6 +8,7 @@ import { Icon, IconBox, PriBadge } from '../components/ui';
 import { Say } from '../components/Mascot';
 import { PayCards, usePayLists } from '../components/PayCards';
 import { InstallBanner } from '../components/Install';
+import { LoanCards, useLoans } from './Loans';
 
 const QUICK = [
   { to: '/expenses?add=1', icon: 'wallet', label: 'จดรายจ่าย', color: '#D9653B' },
@@ -17,7 +18,7 @@ const QUICK = [
 ];
 
 export function Dashboard() {
-  const { house, me } = useHouse();
+  const { house, me, userId } = useHouse();
   const [expenses, reloadEx] = useRows<Expense>('hm_expenses', { filter: (q) => q.eq('scope', 'house') });
   const [shares, reloadSh] = useRows<Share>('hm_expense_shares');
   const [items] = useRows<Item>('hm_items', { order: 'next_due' });
@@ -26,13 +27,16 @@ export function Dashboard() {
   useEffect(() => { void loadEvents(house.id, today, addDays(today, 7)).then(setEvents); }, [house.id, today]);
 
   const { iOwe, toConfirm, myDue } = usePayLists(expenses, shares);
+  const lo = useLoans();
+  const loanTodo = lo.pays.filter((p) => p.status === 'waiting' && lo.loans.find((l) => l.id === p.loan_id)?.lender_id === userId).length
+    + lo.loans.filter((l) => l.borrower_id === userId && lo.left(l) > 0 && !lo.pays.some((p) => p.loan_id === l.id && p.status === 'waiting')).length;
   const month = today.slice(0, 7);
   const monthEx = expenses.filter((e) => e.due_date.startsWith(month));
   const monthTotal = monthEx.reduce((t, e) => t + Number(e.amount), 0);
   const careDue = items.filter((i) => i.module !== 'plan' && i.next_due && i.next_due <= addDays(today, 7));
   const hour = new Date().getHours();
   const hi = hour < 12 ? 'สวัสดีตอนเช้า' : hour < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
-  const todo = toConfirm.length + iOwe.length + myDue.length + careDue.length;
+  const todo = toConfirm.length + iOwe.length + myDue.length + careDue.length + loanTodo;
   const sumOwe = iOwe.reduce((t, s) => t + Number(s.amount), 0);
 
   return (
@@ -51,6 +55,7 @@ export function Dashboard() {
       <section className="stack" style={{ gap: 10 }}>
         <h2 className="ttl" style={{ fontSize: 21 }}>สิ่งที่ต้องทำ</h2>
         <PayCards expenses={expenses} shares={shares} onDone={() => Promise.all([reloadEx(), reloadSh()])} limit={6} />
+        <LoanCards limit={4} />
         {careDue.map((i) => { const d = dueLabel(i.next_due); const col = i.module === 'maint' ? CATS.mnt.color : CATS.cln.color; return (
           <Link key={i.id} to={i.module === 'maint' ? '/assets' : `/${i.module}`} className="task" style={{ textDecoration: 'none', color: 'inherit' }}>
             <IconBox name={i.module === 'maint' ? 'wrench' : 'sparkles'} color={col} />
