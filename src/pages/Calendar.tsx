@@ -4,6 +4,7 @@ import { useHouse } from '../lib/house';
 import { loadEvents, monthRange, type CalEvent } from '../lib/events';
 import { CATS, PRIORITY, chipColors, shade, thMonth, toISO, todayISO, thDate, type CatKey } from '../lib/format';
 import { Icon, Page, useIsNarrow } from '../components/ui';
+import { CalendarSyncButton } from '../components/CalendarSync';
 
 export function CalendarPage() {
   const { house } = useHouse();
@@ -28,7 +29,7 @@ export function CalendarPage() {
   const shift = (n: number) => { const d = new Date(cursor); d.setMonth(d.getMonth() + n); setCursor(d); };
 
   return (
-    <Page title="ปฏิทิน" sub="นัดและกำหนดต่างๆ ของบ้าน รวมไว้ในที่เดียว" help={<>แตะที่ <b>วันที่</b> เพื่อดูว่ามีอะไรบ้างในวันนั้น<br /><b>สี</b> บอกว่าเป็นเรื่องอะไร (เงิน ซ่อม งานบ้าน ฯลฯ) · <b>สีเข้ม</b> = สำคัญมาก สีอ่อน = ไม่รีบ<br />แตะปุ่มหมวดด้านบนเพื่อซ่อน/แสดงหมวดนั้น</>}>
+    <Page title="ปฏิทิน" sub="นัดและกำหนดต่างๆ ของบ้าน รวมไว้ในที่เดียว" help={<>แตะที่ <b>วันที่</b> เพื่อดูว่ามีอะไรบ้างในวันนั้น<br /><b>สี</b> บอกว่าเป็นเรื่องอะไร (เงิน ซ่อม งานบ้าน ฯลฯ) · <b>สีเข้ม</b> = สำคัญมาก สีอ่อน = ไม่รีบ<br />แตะปุ่มหมวดด้านบนเพื่อซ่อน/แสดงหมวดนั้น<br />อยากให้ขึ้นในปฏิทินโทรศัพท์ด้วย กด <b>"เชื่อมกับปฏิทินในโทรศัพท์"</b></>} action={<CalendarSyncButton />}>
       <div className="row wrap">
         <button className="btn" aria-label="เดือนก่อน" onClick={() => shift(-1)}><Icon name="left" />{narrow ? '' : 'เดือนก่อน'}</button>
         <h2 style={{ fontSize: 22, flex: 1, textAlign: 'center' }}>{thMonth(cursor)}</h2>
