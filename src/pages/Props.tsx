@@ -9,6 +9,7 @@ import { Empty, EntityForm, Icon, IconBox, Page, Tag, must, type Field } from '.
 import { CountUp } from '../components/CountUp';
 import { useDialog } from '../components/dialog';
 import { celebrate } from '../lib/celebrate';
+import { compressImage, fmtSize } from '../lib/image';
 
 const pct = (n: number | null) => (n == null ? '—' : `${n.toFixed(1)}%`);
 const opt = (xs: string[]) => xs.map((x) => ({ value: x, label: x }));
@@ -370,21 +371,27 @@ function DocsPanel({ prop, docs, onChanged }: { prop: Prop; docs: PropDoc[]; onC
   }, [docs]); // eslint-disable-line react-hooks/exhaustive-deps
   async function upload(files: FileList | null) {
     if (!files?.length) return;
-    let ok = 0;
+    let ok = 0; let before = 0; let after = 0;
     for (const f of Array.from(files)) {
-      if (f.size > 20 * 1024 * 1024) { toast(`${f.name} ใหญ่เกิน 20MB`); continue; }
+      // photos are shrunk (long side 2000px — still sharp enough to read a contract); PDFs are kept as they are
+      let body: Blob = f; let type = f.type; let ext = (f.name.split('.').pop() || (f.type === 'application/pdf' ? 'pdf' : 'jpg')).toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name)) {
+        setBusy(`กำลังย่อรูป ${f.name}…`);
+        try { const c = await compressImage(f, { max: 2000, quality: 0.82 }); body = c.blob; type = c.type; ext = c.ext; } catch { /* keep the original */ }
+      }
+      if (body.size > 20 * 1024 * 1024) { toast(`${f.name} ใหญ่เกิน 20MB`); continue; }
+      before += f.size; after += body.size;
       setBusy(`กำลังอัปโหลด ${f.name}…`);
-      const ext = (f.name.split('.').pop() || (f.type === 'application/pdf' ? 'pdf' : 'jpg')).toLowerCase().replace(/[^a-z0-9]/g, '');
       const path = `${userId}/${prop.id}/${crypto.randomUUID()}.${ext}`;
-      const up = await supabase.storage.from('hm-docs').upload(path, f, { contentType: f.type || undefined });
+      const up = await supabase.storage.from('hm-docs').upload(path, body, { contentType: type || undefined });
       if (up.error) { toast(`อัปโหลดไม่ได้: ${errMsg(up.error)}`); continue; }
       const title = f.name.replace(/\.[^.]+$/, '');
-      const { error } = await supabase.from('hm_prop_docs').insert({ prop_id: prop.id, category: cat, title, file_path: path, file_name: f.name, mime: f.type || null, size_bytes: f.size });
+      const { error } = await supabase.from('hm_prop_docs').insert({ prop_id: prop.id, category: cat, title, file_path: path, file_name: f.name, mime: type || null, size_bytes: body.size });
       if (error) { await supabase.storage.from('hm-docs').remove([path]); toast(errMsg(error)); continue; }
       ok++;
     }
     setBusy(''); if (input.current) input.current.value = ''; if (camera.current) camera.current.value = '';
-    if (ok) { celebrate(); toast(`อัปโหลดแล้ว ${ok} ไฟล์`); await onChanged(); }
+    if (ok) { celebrate(); toast(`อัปโหลดแล้ว ${ok} ไฟล์${after < before * 0.9 ? ` (ย่อจาก ${fmtSize(before)} เหลือ ${fmtSize(after)})` : ''}`); await onChanged(); }
   }
   async function open(d: PropDoc) {
     const w = window.open('', '_blank');
