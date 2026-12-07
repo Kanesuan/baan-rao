@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { celebrate } from '../lib/celebrate';
 import { useHouse, useRows } from '../lib/house';
 import { supabase, errMsg } from '../lib/supabase';
 import { addDays, daysUntil, dueLabel, money, thDate, todayISO } from '../lib/format';
@@ -64,7 +65,7 @@ export function AssetsPage() {
     try {
       must(await supabase.from('hm_item_logs').insert({ item_id: t.id, house_id: house.id, done_on: today, cost: t.cost, note: t.task }));
       must(await supabase.from('hm_items').update({ last_done: today, next_due: t.frequency_days ? addDays(today, t.frequency_days) : null }).eq('id', t.id));
-      toast('เก่งมาก! บันทึกแล้ว'); await Promise.all([reloadT(), reloadL()]);
+      celebrate(); toast('เก่งมาก! บันทึกแล้ว'); await Promise.all([reloadT(), reloadL()]);
     } catch (x) { toast(errMsg(x)); }
   }
   async function saveTask(v: Record<string, any>) {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { celebrate } from '../lib/celebrate';
 import { useHouse, useRows } from '../lib/house';
 import { supabase, errMsg } from '../lib/supabase';
 import { PRIORITY, addDays, darker, dueLabel, money, shade, thDate, todayISO, type Priority } from '../lib/format';
@@ -62,7 +63,7 @@ export function ItemsPage({ module }: { module: ItemModule }) {
     try {
       must(await supabase.from('hm_item_logs').insert({ item_id: i.id, house_id: house.id, done_on: today, cost: i.cost, note: i.task }));
       must(await supabase.from('hm_items').update({ last_done: today, next_due: i.frequency_days ? addDays(today, i.frequency_days) : null }).eq('id', i.id));
-      toast('เก่งมาก! บันทึกแล้ว'); await Promise.all([reload(), reloadLogs()]);
+      celebrate(); toast('เก่งมาก! บันทึกแล้ว'); await Promise.all([reload(), reloadLogs()]);
     } catch (x) { toast(errMsg(x)); }
   }
 

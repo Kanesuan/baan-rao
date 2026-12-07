@@ -1,4 +1,5 @@
 import { useHouse } from '../lib/house';
+import { celebrate } from '../lib/celebrate';
 import { supabase, errMsg } from '../lib/supabase';
 import { money, thShort } from '../lib/format';
 import type { Expense, Share } from '../lib/types';
@@ -27,7 +28,7 @@ export function PayCards({ expenses, shares, onDone, limit }: { expenses: Expens
   const { exMap, iOwe, iWait, toConfirm, myDue } = usePayLists(expenses, shares);
   async function rpc(fn: string, args: Record<string, unknown>, ok: string) {
     const { error } = await supabase.rpc(fn, args);
-    if (error) toast(errMsg(error)); else { toast(ok); await onDone(); }
+    if (error) toast(errMsg(error)); else { celebrate(); toast(ok); await onDone(); }
   }
   async function paid(s: Share) {
     const e = exMap[s.expense_id];

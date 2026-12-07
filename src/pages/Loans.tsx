@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { CountUp } from '../components/CountUp';
+import { celebrate } from '../lib/celebrate';
 import { useHouse, useRows } from '../lib/house';
 import { supabase, errMsg } from '../lib/supabase';
 import { dueLabel, money, thShort, todayISO } from '../lib/format';
@@ -36,7 +38,7 @@ export function LoanCards({ limit }: { limit?: number }) {
   async function confirm(p: LoanPayment, ok: boolean) {
     if (!ok && !(await dialog.confirm({ title: 'ยังไม่ได้รับเงินใช่ไหม?', message: 'รายการคืนเงินนี้จะถูกลบ ยอดค้างกลับเป็นเหมือนเดิม', ok: 'ใช่ ยังไม่ได้รับ' }))) return;
     const { error } = await supabase.rpc('hm_confirm_loan_payment', { p_payment: p.id, p_accept: ok });
-    if (error) toast(errMsg(error)); else { toast(ok ? 'บันทึกว่าได้รับเงินคืนแล้ว' : 'ยกเลิกรายการคืนเงินแล้ว'); await reload(); }
+    if (error) toast(errMsg(error)); else { if (ok) celebrate(); toast(ok ? 'บันทึกว่าได้รับเงินคืนแล้ว' : 'ยกเลิกรายการคืนเงินแล้ว'); await reload(); }
   }
   const cards = [
     ...toConfirm.map((p) => { const l = byId[p.loan_id]; return (
@@ -75,6 +77,7 @@ function RepayButton({ loan, remaining, onDone, asLender }: { loan: Loan; remain
     try {
       must(await supabase.from('hm_loan_payments').insert({ loan_id: loan.id, house_id: loan.house_id, amount: amt, status: needsConfirm ? 'waiting' : 'confirmed' }));
       if (!needsConfirm && amt >= remaining) must(await supabase.from('hm_loans').update({ closed: true }).eq('id', loan.id));
+      celebrate();
       toast(needsConfirm ? `แจ้ง${nameOf(loan.lender_id)}แล้ว รอยืนยันว่าได้รับเงิน` : amt >= remaining ? 'ครบแล้ว! ปิดยอดเรียบร้อย' : 'บันทึกแล้ว');
       await onDone();
     } catch (x) { toast(errMsg(x)); }
@@ -124,8 +127,8 @@ export function LoansPage() {
       <LoanCards />
 
       <section className="grid-auto">
-        <div className="card"><p className="m">คนอื่นติดเงินคุณ</p><b style={{ fontSize: 28, color: owedToMe ? 'var(--ok)' : undefined }}>{owedToMe ? money(owedToMe) : 'ไม่มี'}</b></div>
-        <div className="card"><p className="m">คุณติดเงินคนอื่น</p><b style={{ fontSize: 28, color: iOwe ? 'var(--danger)' : undefined }}>{iOwe ? money(iOwe) : 'ไม่มี'}</b></div>
+        <div className="card"><p className="m">คนอื่นติดเงินคุณ</p><b style={{ fontSize: 28, color: owedToMe ? 'var(--ok)' : undefined }}>{owedToMe ? <CountUp value={owedToMe} format={money} /> : 'ไม่มี'}</b></div>
+        <div className="card"><p className="m">คุณติดเงินคนอื่น</p><b style={{ fontSize: 28, color: iOwe ? 'var(--danger)' : undefined }}>{iOwe ? <CountUp value={iOwe} format={money} /> : 'ไม่มี'}</b></div>
       </section>
 
       {people.length > 0 && (

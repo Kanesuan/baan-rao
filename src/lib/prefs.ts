@@ -18,3 +18,10 @@ export function applyTextSize(k: TextSize = getTextSize()) {
 
 export function seen(key: string) { try { return localStorage.getItem('hm_seen_' + key) === '1'; } catch { return false; } }
 export function markSeen(key: string, v = true) { try { if (v) localStorage.setItem('hm_seen_' + key, '1'); else localStorage.removeItem('hm_seen_' + key); } catch { /* ignore */ } }
+
+/** "ลดภาพเคลื่อนไหว": some people feel dizzy with motion; remembered on this device. */
+export function getReduceMotion() { try { return localStorage.getItem('hm_motion') === 'reduce'; } catch { return false; } }
+export function applyReduceMotion(on: boolean = getReduceMotion()) {
+  if (on) document.documentElement.dataset.motion = 'reduce'; else delete document.documentElement.dataset.motion;
+  try { localStorage.setItem('hm_motion', on ? 'reduce' : 'full'); } catch { /* ignore */ }
+}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CountUp } from '../components/CountUp';
 import { Link } from 'react-router-dom';
 import { useHouse, useRows } from '../lib/house';
 import { loadEvents, type CalEvent } from '../lib/events';
@@ -82,9 +83,9 @@ export function Dashboard() {
         </section>
         <section className="card stack" style={{ flex: '1 1 260px', gap: 14 }}>
           <h2 className="ttl">ตัวเลขเดือนนี้</h2>
-          <Link to="/summary" style={{ textDecoration: 'none', color: 'inherit' }}><div className="sub" style={{ fontSize: 15 }}>บ้านใช้จ่ายไปแล้ว</div><b style={{ fontSize: 30 }}>{money(monthTotal)}</b><div className="sub">{monthEx.length} รายการ · แตะเพื่อดูสรุป</div></Link>
+          <Link to="/summary" style={{ textDecoration: 'none', color: 'inherit' }}><div className="sub" style={{ fontSize: 15 }}>บ้านใช้จ่ายไปแล้ว</div><b style={{ fontSize: 30 }}><CountUp value={monthTotal} format={money} /></b><div className="sub">{monthEx.length} รายการ · แตะเพื่อดูสรุป</div></Link>
           <div style={{ height: 1, background: 'var(--border)' }} />
-          <div><div className="sub" style={{ fontSize: 15 }}>คุณต้องโอนให้คนอื่น</div><b style={{ fontSize: 26, color: sumOwe ? 'var(--danger)' : 'var(--ok)' }}>{sumOwe ? money(sumOwe) : 'ไม่มี'}</b></div>
+          <div><div className="sub" style={{ fontSize: 15 }}>คุณต้องโอนให้คนอื่น</div><b style={{ fontSize: 26, color: sumOwe ? 'var(--danger)' : 'var(--ok)' }}>{sumOwe ? <CountUp value={sumOwe} format={money} /> : 'ไม่มี'}</b></div>
         </section>
       </div>
     </>

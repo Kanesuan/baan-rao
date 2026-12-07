@@ -44,7 +44,7 @@ export function CalendarPage() {
         ))}
       </div>
       <div className="row wrap" style={{ alignItems: 'flex-start', gap: 16 }}>
-        <div className="tw" style={{ flex: '999 1 600px', minWidth: 0 }}>
+        <div key={cursor.getFullYear() * 12 + cursor.getMonth()} className="tw month-swap" style={{ flex: '999 1 600px', minWidth: 0 }}>
           {narrow ? (
             <div className="cal" style={{ minWidth: 0 }}>
               <div className="cal-head">{['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map((d) => <div key={d} style={{ textAlign: 'center', padding: 8 }}>{d}</div>)}</div>
@@ -77,7 +77,7 @@ export function CalendarPage() {
         </div>
         <aside className="stack" style={{ flex: '1 1 280px' }}>
           <section className="card stack" style={{ gap: 10 }}>
-            <h2 style={{ fontSize: 20 }}>{sel === today ? 'วันนี้ · ' : ''}{thDate(sel)}</h2>
+            <h2 key={sel} className="day-swap" style={{ fontSize: 20 }}>{sel === today ? 'วันนี้ · ' : ''}{thDate(sel)}</h2>
             {visible.filter((e) => e.date === sel).length === 0 && <p className="m">วันนี้ไม่มีนัดหรือกำหนดอะไร</p>}
             {visible.filter((e) => e.date === sel).map((e, i) => (
               <Link key={i} to={e.link} className="row" style={{ gap: 12, textDecoration: 'none', color: 'inherit', padding: 12, borderRadius: 12, background: shade(CATS[e.cat].color, 0.08) }}>

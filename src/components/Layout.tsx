@@ -1,6 +1,8 @@
-import { NavLink, Outlet, Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import { useHouse } from '../lib/house';
-import { Icon, IconBox, Avatar, TextSizeControl } from './ui';
+import { Icon, IconBox, Avatar, TextSizeControl, Switch } from './ui';
+import { applyReduceMotion, getReduceMotion } from '../lib/prefs';
 import { Mascot } from './Mascot';
 import { useDialog } from './dialog';
 import { supabase } from '../lib/supabase';
@@ -40,6 +42,9 @@ function useSignOut() {
 export function Layout() {
   const { house, me, userId, active, switchHouse, session } = useHouse();
   const signOut = useSignOut();
+  const location = useLocation();
+  // scroll back to the top on every page change
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [location.pathname]);
   return (
     <div className="app">
       <aside className="sidebar" aria-label="เมนูหลัก">
@@ -70,7 +75,7 @@ export function Layout() {
           <button className="btn sm grow" onClick={signOut}><Icon name="logout" size={18} />ออกจากระบบ</button>
         </div>
       </aside>
-      <main className="main"><Outlet /></main>
+      <main className="main"><div key={location.pathname} className="page-enter"><Outlet /></div></main>
       <nav className="tabbar" aria-label="เมนูมือถือ">
         <NavLink to="/" end><Icon name="home" size={26} />หน้าแรก</NavLink>
         <NavLink to="/calendar"><Icon name="calendar" size={26} />ปฏิทิน</NavLink>
@@ -108,9 +113,10 @@ export function MorePage() {
         <InstallButton className="btn pr lg" />
       </section>}
       <section className="card stack" style={{ gap: 14 }}>
-        <h2 className="ttl" style={{ fontSize: 18 }}>ตัวหนังสือเล็กไปไหม?</h2>
+        <h2 className="ttl" style={{ fontSize: 18 }}>ปรับให้ดูสบายตา</h2>
         <p className="m">เลือกขนาดที่อ่านสบายตา ระบบจะจำไว้ในเครื่องนี้</p>
         <TextSizeControl />
+        <MotionToggle />
       </section>
       <section className="card stack" style={{ gap: 12 }}>
         <div className="m">ตอนนี้อยู่ที่ <b style={{ color: 'var(--text)' }}>{house.name}</b> ในชื่อ <b style={{ color: 'var(--text)' }}>{me.display_name}</b></div>
@@ -121,6 +127,16 @@ export function MorePage() {
         </div>
       </section>
     </>
+  );
+}
+
+function MotionToggle() {
+  const [on, setOn] = useState(getReduceMotion());
+  return (
+    <label className="row" style={{ gap: 12, cursor: 'pointer', paddingTop: 6, borderTop: '1px solid var(--border)' }}>
+      <span className="grow"><b style={{ fontSize: 16 }}>ลดภาพเคลื่อนไหว</b><br /><span className="sub">เปิดถ้ารู้สึกเวียนหัว หรืออยากให้หน้าจอนิ่งๆ</span></span>
+      <Switch on={on} label="ลดภาพเคลื่อนไหว" onChange={(v) => { applyReduceMotion(v); setOn(v); }} />
+    </label>
   );
 }
 

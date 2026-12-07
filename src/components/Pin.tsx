@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { celebrate } from '../lib/celebrate';
 import type { Session } from '@supabase/supabase-js';
 import { supabase, errMsg } from '../lib/supabase';
 import { Icon, Modal } from './ui';
@@ -26,6 +27,7 @@ export function SetPinModal({ title = 'ตั้ง PIN สำหรับเข
     setBusy(false);
     if (error && !/same/i.test(error.message)) return setErr(/reauth/i.test(error.message) ? 'ต้องเข้าสู่ระบบใหม่ก่อนเปลี่ยน PIN: ออกจากระบบ แล้วกด "ลืม PIN"' : errMsg(error));
     try { localStorage.removeItem('hm_reset_pin'); } catch { /* ignore */ }
+    celebrate();
     onDone();
   }
   return (

@@ -20,9 +20,10 @@ import { DialogProvider } from './components/dialog';
 import { LoansPage } from './pages/Loans';
 import { PinGate } from './components/Pin';
 import { Mascot } from './components/Mascot';
-import { applyTextSize } from './lib/prefs';
+import { applyReduceMotion, applyTextSize } from './lib/prefs';
 
 applyTextSize();
+applyReduceMotion();
 
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);

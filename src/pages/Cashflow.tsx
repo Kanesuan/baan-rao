@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CountUp } from '../components/CountUp';
 import { Link } from 'react-router-dom';
 import { useHouse, useRows } from '../lib/house';
 import { supabase } from '../lib/supabase';
@@ -126,8 +127,8 @@ export function CashflowPage() {
       <Say mood={now.regular < 0 ? 'oops' : 'cheer'} size={84}>
         {items.length === 0 && streams.length === 0 ? <span style={{ fontSize: 17 }}>เริ่มจากกด <b>"เพิ่มเงินเข้า"</b> ใส่เงินเดือนหรือบำนาญก่อนนะครับ แล้วผมจะช่วยคำนวณให้</span> : (<>
           <div style={{ fontSize: 17 }}>เดือนนี้หลังจ่ายทุกอย่าง คุณจะ{now.regular < 0 ? 'ขาด' : 'เหลือ'}</div>
-          <b style={{ fontSize: 30, color: now.regular < 0 ? 'var(--danger)' : 'var(--ok)' }}>{money(Math.abs(now.regular))}</b>
-          <div style={{ fontSize: 16, marginTop: 4 }}>ถ้าเป็นแบบนี้ไปเรื่อยๆ อีก 12 เดือนจะมีเงินเก็บ <b>{money(rows[11].bal)}</b>{firstPos && now.regular < 0 ? ` · กลับมาเหลือเงินตั้งแต่ ${thMonthShort(firstPos.d)}` : ''}</div>
+          <b style={{ fontSize: 30, color: now.regular < 0 ? 'var(--danger)' : 'var(--ok)' }}><CountUp value={Math.abs(now.regular)} format={money} /></b>
+          <div style={{ fontSize: 16, marginTop: 4 }}>ถ้าเป็นแบบนี้ไปเรื่อยๆ อีก 12 เดือนจะมีเงินเก็บ <b><CountUp value={rows[11].bal} format={money} /></b>{firstPos && now.regular < 0 ? ` · กลับมาเหลือเงินตั้งแต่ ${thMonthShort(firstPos.d)}` : ''}</div>
         </>)}
       </Say>
       <section className="grid-auto">

@@ -5,7 +5,7 @@ export type Mood = 'happy' | 'wave' | 'think' | 'cheer' | 'oops';
 const INK = '#3B2F25';
 
 export function Mascot({ mood = 'happy', size = 96, bob = false, title }: { mood?: Mood; size?: number; bob?: boolean; title?: string }) {
-  const eyes = mood === 'cheer'
+  const eyesInner = mood === 'cheer'
     ? <><path d="M41 70q5-6 10 0" /><path d="M69 70q5-6 10 0" /></>
     : mood === 'think'
       ? <><circle cx="47" cy="67" r="4" fill={INK} stroke="none" /><circle cx="75" cy="67" r="4" fill={INK} stroke="none" /></>
@@ -16,11 +16,11 @@ export function Mascot({ mood = 'happy', size = 96, bob = false, title }: { mood
         : <path d="M52 78q8 8 16 0" />;
   return (
     <svg width={size} height={size} viewBox="0 0 120 120" role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true}
-      className={bob ? 'mascot-bob' : undefined} fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+      className={`mascot m-${mood}${bob && mood !== 'cheer' ? ' mascot-bob' : ''}`} fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
       <ellipse cx="60" cy="112" rx="34" ry="4" fill="#000" opacity=".08" stroke="none" />
       {/* leaf sprout */}
-      <path d="M86 22c0-6 3-10 9-12-1 6-4 10-9 12z" fill="#4CA77A" />
-      <path d="M86 22c-1-5-4-8-9-9 1 5 4 8 9 9z" fill="#6CC292" />
+      <g className="m-leaf"><path d="M86 22c0-6 3-10 9-12-1 6-4 10-9 12z" fill="#4CA77A" />
+      <path d="M86 22c-1-5-4-8-9-9 1 5 4 8 9 9z" fill="#6CC292" /></g>
       {/* chimney */}
       <rect x="79" y="24" width="14" height="22" rx="3" fill="#B84E2A" />
       {/* body */}
@@ -34,11 +34,11 @@ export function Mascot({ mood = 'happy', size = 96, bob = false, title }: { mood
       {/* cheeks */}
       <ellipse cx="37" cy="79" rx="5.5" ry="3.5" fill="#F6A38E" opacity=".75" stroke="none" />
       <ellipse cx="83" cy="79" rx="5.5" ry="3.5" fill="#F6A38E" opacity=".75" stroke="none" />
-      {eyes}
+      <g className={mood === 'cheer' ? undefined : 'm-eyes'}>{eyesInner}</g>
       {mouth}
-      {mood === 'wave' && <path d="M98 76c8-2 12-8 12-14m-4 2 4-3 3 4" />}
-      {mood === 'cheer' && <><path d="M22 78c-8-3-11-10-10-16" /><path d="M98 78c8-3 11-10 10-16" /><path d="M10 40l3 3m-3 0 3-3M108 36l3 3m-3 0 3-3" stroke="#F2B441" /></>}
-      {mood === 'think' && <><circle cx="102" cy="44" r="3" fill="#fff" /><circle cx="110" cy="34" r="4.5" fill="#fff" /></>}
+      {mood === 'wave' && <path className="m-arm" d="M98 76c8-2 12-8 12-14m-4 2 4-3 3 4" />}
+      {mood === 'cheer' && <><path d="M22 78c-8-3-11-10-10-16" /><path d="M98 78c8-3 11-10 10-16" /><path className="m-spark" d="M10 40l3 3m-3 0 3-3" stroke="#F2B441" /><path className="m-spark" style={{ animationDelay: '.6s' }} d="M108 36l3 3m-3 0 3-3" stroke="#F2B441" /></>}
+      {mood === 'think' && <g className="m-bubble"><circle cx="102" cy="44" r="3" fill="#fff" /><circle cx="110" cy="34" r="4.5" fill="#fff" /></g>}
       {mood === 'oops' && <path d="M96 58c-3 4-3 7 0 8s4-3 0-8z" fill="#8FC9F0" strokeWidth="2" />}
     </svg>
   );

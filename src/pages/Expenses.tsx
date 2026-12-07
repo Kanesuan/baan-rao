@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { celebrate } from '../lib/celebrate';
 import { useSearchParams } from 'react-router-dom';
 import { useHouse, useRows } from '../lib/house';
 import { supabase, errMsg } from '../lib/supabase';
@@ -183,7 +184,9 @@ export function ExpensesPage() {
 /** Step-by-step add: 1) what  2) how much & when  3) who pays. One question per screen. */
 export function AddExpense({ onClose, onSaved, initialScope = 'house', initialKind = 'general' }: { onClose: () => void; onSaved: () => Promise<unknown>; initialScope?: Scope; initialKind?: Kind }) {
   const { house, active, userId, toast } = useHouse();
-  const [step, setStep] = useState(1);
+  const [step, setStepRaw] = useState(1);
+  const [dir, setDir] = useState<'next' | 'back'>('next');
+  const setStep = (n: number) => { setDir(n > step ? 'next' : 'back'); setStepRaw(n); };
   const [scope, setScope] = useState<Scope>(initialScope);
   const [payMode, setPayMode] = useState<'front' | 'split'>(initialKind === 'general' ? 'front' : 'split');
   const [f, setF] = useState({ title: '', amount: '', total: '', months: '10', round_no: '1', store: '', kind: initialKind as Kind, category: '', due_date: todayISO(), recur_day: String(new Date().getDate()), priority: 'P2' as Priority, paid_by: userId, note: '' });
@@ -213,7 +216,7 @@ export function AddExpense({ onClose, onSaved, initialScope = 'house', initialKi
         store: f.store || null, priority: f.priority, paid_by: payer, note: f.note || null,
       }).select().single()) as Expense;
       if (scope === 'house') must(await supabase.from('hm_expense_shares').insert(sel.map((m) => ({ expense_id: ex.id, house_id: house.id, user_id: m.user_id, amount: each, status: m.user_id === payer ? 'paid' : 'unpaid' }))));
-      toast('บันทึกเรียบร้อย'); await onSaved(); onClose();
+      celebrate(); toast('บันทึกเรียบร้อย'); await onSaved(); onClose();
     } catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
   }
 
@@ -227,6 +230,7 @@ export function AddExpense({ onClose, onSaved, initialScope = 'house', initialKi
     <Modal title="จดรายจ่ายใหม่" onClose={onClose} wide>
       <div className="steps" aria-label={`ขั้นที่ ${step} จาก 3`}>{[1, 2, 3].map((n) => <span key={n} className={n <= step ? 'on' : ''} />)}</div>
       <form onSubmit={next} className="stack" style={{ gap: 18 }}>
+        <div key={step} className={dir === 'next' ? 'step-next' : 'step-back'} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         {step === 1 && (<>
           <h3 style={{ fontSize: 20 }}>1. จ่ายค่าอะไร?</h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(118px, 1fr))', gap: 8 }} role="radiogroup" aria-label="หมวด">
@@ -311,6 +315,7 @@ export function AddExpense({ onClose, onSaved, initialScope = 'house', initialKi
           <div className="help" style={{ background: 'var(--primary-soft)', borderColor: '#BBD9CF' }}><Icon name="check" size={24} color="#1E5B4F" /><p style={{ fontSize: 16, fontWeight: 600, color: 'var(--primary-dark)' }}>{summary}</p></div>
         </>)}
 
+        </div>
         {err && <p className="err" role="alert">{err}</p>}
         <div className="row" style={{ gap: 10 }}>
           {step > 1 ? <button type="button" className="btn lg" onClick={() => { setStep(step - 1); setErr(''); }}><Icon name="left" size={20} />ย้อนกลับ</button> : <button type="button" className="btn lg" onClick={onClose}>ยกเลิก</button>}
