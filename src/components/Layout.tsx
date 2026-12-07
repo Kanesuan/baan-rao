@@ -22,6 +22,9 @@ export const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
     { to: '/summary', icon: 'chart', label: 'สรุปรายจ่ายบ้าน', desc: 'เดือนนี้บ้านใช้ไปเท่าไร', color: '#2F6FDE' },
     { to: '/cashflow', icon: 'trend', label: 'เงินของฉัน', desc: 'รายรับ รายจ่าย เงินเก็บส่วนตัว', color: '#237A47' },
   ] },
+  { title: 'การลงทุน', items: [
+    { to: '/props', icon: 'home', label: 'พอร์ตคอนโดของฉัน', desc: 'ห้องปล่อยเช่า สินเชื่อ ผู้เช่า เอกสาร', color: '#B7791F' },
+  ] },
   { title: 'ดูแลบ้าน', items: [
     { to: '/assets', icon: 'wrench', label: 'ของในบ้าน & ซ่อม', desc: 'แอร์ ทีวี รถ และนัดล้าง/ซ่อม', color: '#E07A1F' },
     { to: '/clean', icon: 'sparkles', label: 'ทำความสะอาด', desc: 'งานบ้าน ใครทำอะไร เมื่อไร', color: '#14998B' },

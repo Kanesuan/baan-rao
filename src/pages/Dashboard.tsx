@@ -10,6 +10,7 @@ import { Say } from '../components/Mascot';
 import { PayCards, usePayLists } from '../components/PayCards';
 import { InstallBanner } from '../components/Install';
 import { LoanCards, useLoans } from './Loans';
+import { PropTodos } from './Props';
 
 const QUICK = [
   { to: '/expenses?add=1', icon: 'wallet', label: 'จดรายจ่าย', color: '#D9653B' },
@@ -29,6 +30,7 @@ export function Dashboard() {
 
   const { iOwe, toConfirm, myDue } = usePayLists(expenses, shares);
   const lo = useLoans();
+  const [propCount, setPropCount] = useState(0);
   const loanTodo = lo.pays.filter((p) => p.status === 'waiting' && lo.loans.find((l) => l.id === p.loan_id)?.lender_id === userId).length
     + lo.loans.filter((l) => l.borrower_id === userId && lo.left(l) > 0 && !lo.pays.some((p) => p.loan_id === l.id && p.status === 'waiting')).length;
   const month = today.slice(0, 7);
@@ -37,7 +39,7 @@ export function Dashboard() {
   const careDue = items.filter((i) => i.module !== 'plan' && i.next_due && i.next_due <= addDays(today, 7));
   const hour = new Date().getHours();
   const hi = hour < 12 ? 'สวัสดีตอนเช้า' : hour < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
-  const todo = toConfirm.length + iOwe.length + myDue.length + careDue.length + loanTodo;
+  const todo = toConfirm.length + iOwe.length + myDue.length + careDue.length + loanTodo + propCount;
   const sumOwe = iOwe.reduce((t, s) => t + Number(s.amount), 0);
 
   return (
@@ -57,6 +59,7 @@ export function Dashboard() {
         <h2 className="ttl" style={{ fontSize: 21 }}>สิ่งที่ต้องทำ</h2>
         <PayCards expenses={expenses} shares={shares} onDone={() => Promise.all([reloadEx(), reloadSh()])} limit={6} />
         <LoanCards limit={4} />
+        <PropTodos onCount={setPropCount} />
         {careDue.map((i) => { const d = dueLabel(i.next_due); const col = i.module === 'maint' ? CATS.mnt.color : CATS.cln.color; return (
           <Link key={i.id} to={i.module === 'maint' ? '/assets' : `/${i.module}`} className="task" style={{ textDecoration: 'none', color: 'inherit' }}>
             <IconBox name={i.module === 'maint' ? 'wrench' : 'sparkles'} color={col} />

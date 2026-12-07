@@ -8,13 +8,14 @@ export const PRIORITY: Record<Priority, { label: string; short: string; desc: st
 };
 export const PRIORITY_OPTIONS = (Object.keys(PRIORITY) as Priority[]).map((k) => ({ value: k, label: PRIORITY[k].label }));
 
-export type CatKey = 'exp' | 'mnt' | 'cln' | 'pln' | 'pet';
+export type CatKey = 'exp' | 'mnt' | 'cln' | 'pln' | 'pet' | 'inv';
 export const CATS: Record<CatKey, { name: string; color: string }> = {
   exp: { name: 'ค่าใช้จ่าย', color: '#2F6FDE' },
   mnt: { name: 'ซ่อมบำรุง', color: '#E07A1F' },
   cln: { name: 'ทำความสะอาด', color: '#14998B' },
   pln: { name: 'แผนในอนาคต', color: '#7A4FD6' },
   pet: { name: 'สัตว์เลี้ยง', color: '#D9487A' },
+  inv: { name: 'พอร์ตคอนโด', color: '#B7791F' },
 };
 
 function rgb(h: string) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }

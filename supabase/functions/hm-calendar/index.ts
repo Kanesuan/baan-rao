@@ -82,6 +82,29 @@ Deno.serve(async (req) => {
   for (const l of loans.data ?? []) {
     evs.push({ uid: `loan-${l.id}`, date: l.due_on, title: `🤝 ${nm(l.borrower_id, l.borrower_name)} คืนเงิน${nm(l.lender_id, l.lender_name)} ฿${Number(l.amount).toLocaleString('en-US')}`, desc: l.title, url: `${APP}/loans` });
   }
+  // personal condo portfolio: monthly rent & bank payments, lease end, end of promo rate
+  const [props, pleases, ploans] = await Promise.all([
+    db.from('hm_props').select('id,name,unit_no,status').eq('user_id', tok.user_id).neq('status', 'sold'),
+    db.from('hm_prop_leases').select('*').eq('user_id', tok.user_id).eq('active', true),
+    db.from('hm_prop_loans').select('*').eq('user_id', tok.user_id).eq('active', true),
+  ]);
+  const unit = new Map((props.data ?? []).map((p) => [p.id, [p.name, p.unit_no].filter(Boolean).join(' ')]));
+  // first date on/after today-ish for a monthly event on a given day
+  const firstOn = (day: number, notBefore: string) => { const d = new Date(notBefore + 'T00:00:00Z'); d.setUTCDate(1); const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(); d.setUTCDate(Math.min(day, last)); if (d.toISOString().slice(0, 10) < notBefore) d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 10); };
+  for (const l of pleases.data ?? []) {
+    if (!unit.has(l.prop_id)) continue;
+    if (l.pay_day) {
+      const start = firstOn(l.pay_day, l.start_date > since ? l.start_date : since);
+      evs.push({ uid: `prop-rent-${l.id}`, date: start, title: `🏢 รับค่าเช่า ${unit.get(l.prop_id)} ฿${Number(l.rent).toLocaleString('en-US')}`, desc: l.tenant_name,
+        rrule: `FREQ=MONTHLY;BYMONTHDAY=${l.pay_day > 28 ? -1 : l.pay_day}${l.end_date ? `;UNTIL=${ymd(l.end_date)}` : ';COUNT=24'}`, url: `${APP}/props/${l.prop_id}` });
+    }
+    if (l.end_date && l.end_date >= since) evs.push({ uid: `prop-end-${l.id}`, date: l.end_date, title: `🏢 สัญญาเช่าหมด ${unit.get(l.prop_id)}`, desc: l.tenant_name, url: `${APP}/props/${l.prop_id}` });
+  }
+  for (const l of ploans.data ?? []) {
+    if (!unit.has(l.prop_id)) continue;
+    if (l.pay_day) evs.push({ uid: `prop-loan-${l.id}`, date: firstOn(l.pay_day, since), title: `🏦 ผ่อนธนาคาร ${unit.get(l.prop_id)}`, desc: l.bank, rrule: `FREQ=MONTHLY;BYMONTHDAY=${l.pay_day > 28 ? -1 : l.pay_day};COUNT=24`, url: `${APP}/props/${l.prop_id}` });
+    if (l.fixed_until && l.fixed_until >= since) evs.push({ uid: `prop-refi-${l.id}`, date: l.fixed_until, title: `🏦 ดอกเบี้ยพิเศษหมด ดูรีไฟแนนซ์ ${unit.get(l.prop_id)}`, desc: l.bank, url: `${APP}/props/${l.prop_id}` });
+  }
   const st = stamp();
   const name = `บ้านเรา · ${house.data?.name ?? ''}`;
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//baan-rao//TH', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', fold(`X-WR-CALNAME:${esc(name)}`),
