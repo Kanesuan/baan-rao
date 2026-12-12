@@ -11,6 +11,7 @@ import { PayCards, usePayLists } from '../components/PayCards';
 import { InstallBanner } from '../components/Install';
 import { LoanCards, useLoans } from './Loans';
 import { PropTodos } from './Props';
+import { SettleSummaryCard } from './Settle';
 
 const QUICK = [
   { to: '/expenses?add=1', icon: 'wallet', label: 'จดรายจ่าย', color: '#D9653B' },
@@ -60,6 +61,7 @@ export function Dashboard() {
         <PayCards expenses={expenses} shares={shares} onDone={() => Promise.all([reloadEx(), reloadSh()])} limit={6} />
         <LoanCards limit={4} />
         <PropTodos onCount={setPropCount} />
+        <SettleSummaryCard />
         {careDue.map((i) => { const d = dueLabel(i.next_due); const col = i.module === 'maint' ? CATS.mnt.color : CATS.cln.color; return (
           <Link key={i.id} to={i.module === 'maint' ? '/assets' : `/${i.module}`} className="task" style={{ textDecoration: 'none', color: 'inherit' }}>
             <IconBox name={i.module === 'maint' ? 'wrench' : 'sparkles'} color={col} />

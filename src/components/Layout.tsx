@@ -19,6 +19,7 @@ export const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
   { title: 'เรื่องเงิน', items: [
     { to: '/expenses', icon: 'wallet', label: 'ค่าใช้จ่าย', desc: 'จดรายจ่าย ค่าน้ำไฟ ของผ่อน', color: '#2F6FDE' },
     { to: '/loans', icon: 'swap', label: 'ยืม-คืน & หารกัน', desc: 'ใครยืมเงินใคร ซื้อของแล้วหาร', color: '#2F6FDE' },
+    { to: '/settle', icon: 'check', label: 'เคลียร์หนี้', desc: 'รวมทุกยอด ใครต้องจ่ายใครเท่าไร', color: '#237A47' },
     { to: '/summary', icon: 'chart', label: 'สรุปรายจ่ายบ้าน', desc: 'เดือนนี้บ้านใช้ไปเท่าไร', color: '#2F6FDE' },
     { to: '/cashflow', icon: 'trend', label: 'เงินของฉัน', desc: 'รายรับ รายจ่าย เงินเก็บส่วนตัว', color: '#237A47' },
   ] },

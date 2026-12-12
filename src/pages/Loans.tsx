@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CountUp } from '../components/CountUp';
 import { celebrate } from '../lib/celebrate';
 import { useHouse, useRows } from '../lib/house';
@@ -131,17 +132,11 @@ export function LoansPage() {
         <div className="card"><p className="m">คุณติดเงินคนอื่น</p><b style={{ fontSize: 28, color: iOwe ? 'var(--danger)' : undefined }}>{iOwe ? <CountUp value={iOwe} format={money} /> : 'ไม่มี'}</b></div>
       </section>
 
-      {people.length > 0 && (
-        <section className="card stack" style={{ gap: 8 }}>
-          <h2 className="ttl">สรุปรายคน (หักลบกันแล้ว)</h2>
-          {people.map(({ who, net }) => (
-            <div key={keyOf(who)} className="row" style={{ padding: '10px 12px', borderRadius: 12, background: 'var(--bg)', gap: 12 }}>
-              <Avatar id={who.id ?? keyOf(who)} name={label(who.id, who.name)} size={40} />
-              <b className="grow" style={{ fontSize: 17 }}>{net > 0 ? `${label(who.id, who.name)} ติดเงินคุณ` : `คุณติดเงิน ${label(who.id, who.name)}`}</b>
-              <b style={{ fontSize: 19, color: net > 0 ? 'var(--ok)' : 'var(--danger)' }}>{money(Math.abs(net))}</b>
-            </div>))}
-        </section>
-      )}
+      <Link to="/settle" className="task" style={{ textDecoration: 'none', color: 'inherit', background: 'linear-gradient(135deg, #E2F0EB, #FFF)' }}>
+        <span className="ic" style={{ width: 52, height: 52, background: 'var(--primary-soft)', color: 'var(--primary)' }}><Icon name="check" size={26} /></span>
+        <div className="grow"><b style={{ fontSize: 17 }}>เคลียร์หนี้: รวมทุกยอดแล้วหักลบ</b><div className="sub" style={{ fontSize: 14 }}>รวมค่าใช้จ่ายบ้านด้วย ดูว่าสรุปแล้วใครต้องจ่ายใครเท่าไร</div></div>
+        <Icon name="right" size={24} />
+      </Link>
 
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'open'} onClick={() => setTab('open')}>ยังค้างอยู่ ({loans.filter((l) => left(l) > 0).length})</button>

@@ -18,6 +18,7 @@ import { CashflowPage } from './pages/Cashflow';
 import { MembersPage } from './pages/Members';
 import { DialogProvider } from './components/dialog';
 import { LoansPage } from './pages/Loans';
+import { SettlePage } from './pages/Settle';
 import { PropDetailPage, PropsPage } from './pages/Props';
 import { PinGate } from './components/Pin';
 import { Mascot } from './components/Mascot';
@@ -52,6 +53,7 @@ export function App() {
             <Route path="expenses" element={<ExpensesPage />} />
             <Route path="summary" element={<SummaryPage />} />
             <Route path="loans" element={<LoansPage />} />
+            <Route path="settle" element={<SettlePage />} />
             <Route path="props" element={<PropsPage />} />
             <Route path="props/:id" element={<PropDetailPage />} />
             <Route path="installments" element={<Navigate to="/expenses?tab=installment" replace />} />
